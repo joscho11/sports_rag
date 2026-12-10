@@ -5,3 +5,7 @@ pandas==3.1.2
 pytest==9.2.0
 ipykernel==7.4.0
 nbconvert==7.17.2
+beautifulsoup4==4.15.0
+matplotlib==3.11.2
+nflreadpy==0.1.5
+pyarrow==26.0.1

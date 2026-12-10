@@ -5,3 +5,5 @@ data/raw/
 runs/*/artifacts/
 __pycache__/
 .ipynb_checkpoints/
+data/evals/joseph_label.csv
+data/evals/joseph_label_v2.csv

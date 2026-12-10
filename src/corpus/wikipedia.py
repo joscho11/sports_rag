@@ -749,6 +749,7 @@ class Corpus:
                 print(f"pageviews {number} of {len(loaded)}", flush=True)
         ranked = sorted((p for p in views if views[p] is not None), key=lambda p: (-views[p], p))
         tiers = {p: ("high", "mid", "low")[i * 3 // len(ranked)] for i, p in enumerate(ranked)}
+        tiers.update(self.config.get("fame_tier_overrides", {}))  # after ranking: nobody else moves
         for page_id in loaded:
             path = self.pages_dir / f"{page_id}.json"
             record = json.loads(path.read_text(encoding="utf-8"))

@@ -1,5 +1,5 @@
 {
-  "corpus_version": "ae8edc230120244736d0eea2b91c640b99247ebf4ecff2700325d47d1e45d60b",
+  "corpus_version": "6180a2764e63c6a76d04bd0cfab7679e37f67f76e243c64f4d889747dfcbb13b",
   "dropped_duplicates": [],
   "extractor_version": "1",
   "shortfalls": {
@@ -27,9 +27,9 @@
     },
     "fame_tier": {
       "high": 2000,
-      "low": 1999,
+      "low": 2000,
       "mid": 2000,
-      "none": 2660
+      "none": 2659
     },
     "files": 8662,
     "is_star": {
@@ -8710,7 +8710,7 @@
     {"id":"wikipedia:84900417","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/84900417.json","revision_id":1388217162,"sha256":"73c57f3b94db1bafe2ada7b4f4b17cc9a758ddf2fe96ee6fe48d732af9b57582","words":413,"pulled_at":"2026-12-10T00:43:46+00:00","fame_tier":"low"},
     {"id":"wikipedia:84906129","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/84906129.json","revision_id":1388388098,"sha256":"b6ab4a1bcc205575738da7e69cb4d4c1962ca0f4c3e836f2f7bab9f62dc9eb20","words":353,"pulled_at":"2026-12-10T00:42:34+00:00","fame_tier":"low"},
     {"id":"wikipedia:84944000","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/84944000.json","revision_id":1389309873,"sha256":"eac9a9b2b370476e32a0a7b384bab67e7b85a6faa57f3d54c72e909fc00ce208","words":332,"pulled_at":"2026-12-10T00:33:21+00:00","fame_tier":"low"},
-    {"id":"wikipedia:84945056","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/84945056.json","revision_id":1389339929,"sha256":"437c0b11b08a275d138445cf2b4aca762df591a2e2e9de71950b265f3802b479","words":79,"pulled_at":"2026-12-10T00:48:47+00:00"},
+    {"id":"wikipedia:84945056","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/84945056.json","revision_id":1389339929,"sha256":"a302747542076bc420547eaa8141000ff84cd6228b8490acde07d76ccff79325","words":79,"pulled_at":"2026-12-10T00:48:47+00:00","fame_tier":"low"},
     {"id":"wikipedia:84972397","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/84972397.json","revision_id":1389662260,"sha256":"ef663d9bb416618f41d825e75e369aff779151416ba8fcca7faee84dd4a082a1","words":406,"pulled_at":"2026-12-10T00:40:32+00:00","fame_tier":"low"},
     {"id":"wikipedia:85016959","sport":"nfl","source":"wikipedia","source_tier":3,"path":"data/raw/wikipedia/pages/85016959.json","revision_id":1390466693,"sha256":"5a8f733e68dcf8d1628fa8baf842fc0e8412a5bc21f4e68ed3f45928c30aea16","words":333,"pulled_at":"2026-12-10T00:48:22+00:00","fame_tier":"low"},
     {"id":"nflverse:schedules","sport":"nfl","source":"nflverse","source_tier":1,"path":"data/raw/nflverse/schedules.parquet","sha256":"41567c04f2ce46dc9b09d048e369e92e89a4366c1c94e68a1ab17a80adc2230f","rows":7548,"pulled_at":"2026-12-09T23:36:41+00:00"},

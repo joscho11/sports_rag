@@ -1,0 +1,2 @@
+data/evals/*.jsonl text eol=lf
+configs/prompts/*.txt text eol=lf

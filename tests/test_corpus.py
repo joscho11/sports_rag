@@ -9,7 +9,7 @@ import pyarrow.parquet as pq
 import pytest
 from dotenv import dotenv_values
 
-from src.corpus.manifest import corpus_version, sha256_file
+from src.corpus.manifest import corpus_version, excluded_page_ids, sha256_file
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "manifest.json"
@@ -52,9 +52,14 @@ def test_every_canonical_page_is_listed(manifest):
     if not marker.exists():
         pytest.skip("pull not complete")
     listed = {f["id"] for f in manifest["files"]}
-    listed |= {f"wikipedia:{i}" for i in manifest["dropped_duplicates"]}
+    listed |= {f"wikipedia:{i}" for i in [*manifest["dropped_duplicates"], *excluded_page_ids()]}
     wanted = json.loads(marker.read_text(encoding="utf-8"))["page_ids"]
     assert not [i for i in wanted if f"wikipedia:{i}" not in listed]
+
+
+def test_excluded_pages_are_not_listed(manifest):
+    listed = {f["id"] for f in manifest["files"]}
+    assert not [i for i in excluded_page_ids() if f"wikipedia:{i}" in listed]
 
 
 def test_corpus_version_recomputes(manifest):

@@ -1,0 +1,6 @@
+You are fact-checking a claim about American football from memory. No documents are provided.
+Reply with exactly two lines:
+VERDICT: supported | contradicted | not_found
+REASON: one sentence
+supported means you know it is true. contradicted means you know it is false. not_found means you cannot confirm it either way.
+Claim: {claim}

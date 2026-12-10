@@ -16,6 +16,7 @@ from collections import Counter
 from pathlib import Path
 
 import pyarrow.parquet as pq
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLES = ("schedules", "player_stats_reg", "player_stats_post")
@@ -39,16 +40,23 @@ def normalize_title(title):
     return " ".join(w for w in words if w not in SUFFIXES)
 
 
+def excluded_page_ids():
+    """Page ids that configs/corpus.yaml says to leave out."""
+    config = yaml.safe_load((ROOT / "configs" / "corpus.yaml").read_text(encoding="utf-8"))
+    return set(config.get("exclude_page_ids") or [])
+
+
 def _relative(path):
     return Path(os.path.relpath(path, ROOT)).as_posix()
 
 
-def wiki_entries(wiki_dir):
+def wiki_entries(wiki_dir, exclude=frozenset()):
     """Return (entries, titles by page id, dropped ids, shortfalls, extractor version, records)."""
     marker = wiki_dir / "complete.json"
     done = json.loads(marker.read_text(encoding="utf-8")) if marker.exists() else {}
     pages = wiki_dir / "pages"
     ids = done.get("page_ids") or [int(p.stem) for p in pages.glob("*.json")]
+    ids = [page_id for page_id in ids if page_id not in exclude]
     if not ids:
         raise SystemExit("No Wikipedia pages found. Run the pull first.")
 
@@ -112,7 +120,7 @@ def dump(manifest):
 
 
 def build(wiki_dir, stats_dir, out_dir):
-    entries, titles, dropped, shortfalls, extractor, records = wiki_entries(wiki_dir)
+    entries, titles, dropped, shortfalls, extractor, records = wiki_entries(wiki_dir, excluded_page_ids())
     stats = stat_entries(stats_dir)
     files = entries + stats
     totals = {"files": len(files), "words": sum(e["words"] for e in entries),

@@ -1,0 +1,42 @@
+{
+ "all": {
+  "n_train": 855,
+  "n_dev": 285,
+  "macro_f1": 0.614,
+  "recall": {
+   "supported": 0.544,
+   "contradicted": 0.442,
+   "not_found": 0.85
+  }
+ },
+ "stat_style": {
+  "n_train": 420,
+  "n_dev": 140,
+  "macro_f1": 0.619,
+  "recall": {
+   "supported": 0.5,
+   "contradicted": 0.483,
+   "not_found": 0.8
+  }
+ },
+ "on_test_all": {
+  "n_train": 855,
+  "n_dev": 282,
+  "macro_f1": 0.628,
+  "recall": {
+   "supported": 0.508,
+   "contradicted": 0.45,
+   "not_found": 0.925
+  }
+ },
+ "on_test_stat_style": {
+  "n_train": 420,
+  "n_dev": 140,
+  "macro_f1": 0.618,
+  "recall": {
+   "supported": 0.45,
+   "contradicted": 0.517,
+   "not_found": 0.85
+  }
+ }
+}

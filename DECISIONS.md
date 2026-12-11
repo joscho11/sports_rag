@@ -47,3 +47,22 @@
   0.268; gemini-3.5-flash-lite 0.565 / 0.569; no unreadable replies. Always "supported" scores
   0.439. llama never answers contradicted. Fame by era cells are small and show no clear fame
   effect. Gemini wrote the text claims it is graded on.
+- D12 Stage 3 close-out (2026-12-11), uncommitted until Joseph's labels arrive. (1) Self-grading: Gemini wrote
+  the text claims it is graded on, so every score is reported by source_type; stat claims (code-made) are
+  the unbiased comparison. (2) Script claims: all 62 moved out of train and dev into
+  data/evals/script_holdout.jsonl (40 needs_joseph, 22 auto-supported), scored separately. test.jsonl stays
+  byte-frozen, so its 2 script claims stay in test and are also copied into the holdout. Sheet for his labels:
+  joseph_script_label.csv (40 rows, gitignored). (3) Wording leak: pre-1999 stat-style claims were all
+  not_found. Added 60+60 (train) and 21+19 (dev) supported/contradicted pre-1999 claims from the season
+  tables on players' Wikipedia pages (evidence type page_row, same templates). Leak check, TF-IDF + logistic
+  regression on train text, scored on dev, macro F1: all claims 0.614 -> 0.558; stat-style 0.619 -> 0.488.
+  Test still has the leak (pre-1999 stat-style claims all not_found; same classifier scores 0.616 all /
+  0.607 stat-style on test); not edited. Do not re-run `run build`: it would put scripts back and rewrite
+  test; use `python -m src.evals.revise apply`. (4) Joseph agreement: 10 of the 63 labelled rows were
+  replaced claims (joseph_relabel.csv, blank labels, gitignored); on the 53 rows still valid agreement is
+  53/53. (5) Leaderboard rerun with the same config_hash replaces its rows (test added). (6) Macro F1 is
+  primary; per-label recall is in metrics, the leaderboard and the notebook. (7) Dev is now 320 claims;
+  llama3.2:3b macro F1 0.256 / accuracy 0.319 (recall supported 0.53, contradicted 0.00, not_found 0.68).
+  Gemini rerun hit its daily quota (17 dev claims and most of the holdout unanswered); finish with
+  `python -m src.evals.run baseline` and re-run the notebook. Earlier dev rows on the leaderboard (n=285)
+  belong to the old dev set.

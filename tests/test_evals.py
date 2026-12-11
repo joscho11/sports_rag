@@ -145,3 +145,32 @@ def test_number_swaps_keep_the_form():
 
 def test_numbers_in_fills_ranges():
     assert {2004, 2005, 2006, 1986, 3} <= text.numbers_in(["3× selection (2004–2006)", "1,986 and 1986–90"])
+
+
+# --- Stage 3 close-out (D12) --------------------------------------------------
+
+def test_script_claims_only_in_holdout(claims):
+    holdout = core.read_jsonl(core.EVALS / "script_holdout.jsonl")
+    if not holdout:
+        pytest.skip("holdout not written")
+    ids = {c["claim_id"] for c in holdout}
+    for split in ("train", "dev"):
+        assert not [c["claim_id"] for c in claims[split] if c["source_type"] == "script"], split
+    # test stays byte-frozen, so its script claims stay there and are copied into the holdout
+    test_scripts = {c["claim_id"] for c in claims["test"] if c["source_type"] == "script"}
+    assert test_scripts and test_scripts <= ids
+    assert sum(c["label"] == "needs_joseph" for c in holdout) == 40
+
+
+def test_recalls_per_label():
+    gold = ["supported", "supported", "contradicted", "not_found"]
+    predicted = ["supported", "not_found", "supported", "not_found"]
+    assert run.recalls(gold, predicted) == {"supported": 0.5, "contradicted": 0.0, "not_found": 1.0}
+    assert run.recalls(["supported"], ["supported"])["not_found"] == ""
+
+
+def test_pre_1999_claims_are_not_all_not_found(claims):
+    for split in ("train", "dev"):
+        old = [c for c in claims[split] if c["source_type"] in ("stat", "not_found") and (c["claim_season"] or 9999) < 1999]
+        labels = {c["label"] for c in old}
+        assert labels == set(core.LABELS), (split, labels)

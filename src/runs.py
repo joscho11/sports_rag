@@ -10,7 +10,8 @@ from pathlib import Path
 
 LEADERBOARD = Path(__file__).resolve().parents[1] / "runs" / "leaderboard.csv"
 COLUMNS = ["run_id", "stage", "config_hash", "provider", "model", "split", "n",
-           "accuracy", "macro_f1", "latency_s_mean", "tokens_total", "timestamp"]
+           "macro_f1", "accuracy", "recall_supported", "recall_contradicted", "recall_not_found",
+           "latency_s_mean", "tokens_total", "timestamp"]
 
 
 def config_hash(**parts):

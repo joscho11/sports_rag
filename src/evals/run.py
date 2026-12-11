@@ -38,6 +38,8 @@ def evidence_text(data_rows, claim, stats):
         if ref["type"] == "sentence":
             row = data_rows.get(ref["sha256"])
             out.append(f"[{ref['section']}] {row['text']}" if row else f"[sentence {ref['sha256'][:8]} missing]")
+        elif ref["type"] == "page_row":  # a season row of the player's own Wikipedia stat table (pre-1999)
+            out.append(f"page {ref['page_id']}: {ref['season']} {ref['column']} row, sha {ref['sha256'][:8]}")
         elif ref["table"] == "schedules":
             out.append(f"schedules: {ref['game_id']} (week_away_home) {ref['column']} = {ref['value']}")
         else:
@@ -262,34 +264,48 @@ def f1(gold, predicted, label):
 
 
 def score(gold, predicted):
-    """(accuracy, macro F1 over the labels present in gold)."""
+    """(accuracy, macro F1 over the labels present in gold). Macro F1 is the primary metric."""
     labels = sorted(set(gold))
     return (sum(g == p for g, p in zip(gold, predicted)) / len(gold),
             sum(f1(gold, predicted, label) for label in labels) / len(labels))
 
 
+def recalls(gold, predicted):
+    """{label: share of that label's claims answered correctly, or "" if gold has none}."""
+    return {label: (sum(g == p == label for g, p in zip(gold, predicted)) / gold.count(label)
+                    if label in gold else "") for label in LABELS}
+
+
 def metric_rows(provider, rows):
-    """One line per group. For a label, accuracy is its recall and F1 counts the whole set."""
+    """One line per group: macro F1 first, then accuracy and recall for each label.
+
+    For a label group, accuracy is that label's recall and F1 counts the whole set.
+    """
     gold, predicted = [r["gold"] for r in rows], [r["predicted"] for r in rows]
-    out = [(provider, "overall", "all", len(rows), *score(gold, predicted))]
+
+    def line(group, value, mine, macro=None):
+        g, p = [r["gold"] for r in mine], [r["predicted"] for r in mine]
+        accuracy, own = score(g, p)
+        found = recalls(g, p)
+        return (provider, group, value, len(mine), accuracy, own if macro is None else macro,
+                *(found[label] for label in LABELS))
+
+    out = [line("overall", "all", rows)]
     groups = {"label": lambda r: r["gold"], "source_type": lambda r: r["source_type"],
+              "stat_period": lambda r: (("stat before 1999" if (r["claim_season"] or 9999) < core.SEASONS[0]
+                                         else "stat 1999 on") if r["source_type"] == "stat" else None),
               "fame_x_era": lambda r: f"{r['fame_tier']} / {r['era']}", "mutation_type": lambda r: r["mutation_type"]}
     for title, key in groups.items():
-        for value in sorted({key(r) for r in rows}):
+        for value in sorted({key(r) for r in rows} - {None}):
             mine = [r for r in rows if key(r) == value]
-            accuracy, macro = score([r["gold"] for r in mine], [r["predicted"] for r in mine])
-            if title == "label":
-                macro = f1(gold, predicted, value)
-            out.append((provider, title, value, len(mine), accuracy, "" if title == "mutation_type" else macro))
+            out.append(line(title, value, mine, f1(gold, predicted, value) if title == "label"
+                            else "" if title == "mutation_type" else None))
     return out
 
 
-def baseline():
-    """Ask each model every dev claim with no documents, then score the answers."""
+def ask_models(claims, split, split_file, tag):
+    """Ask each model every claim with no documents, log leaderboard rows, return (predictions, metrics)."""
     prompt = PROMPT.read_text(encoding="utf-8")
-    claims = [c for c in split_claims("dev") if c["label"] in LABELS]
-    if not claims:
-        raise SystemExit("No dev claims. Run build first.")
     predictions, metrics = [], []
     for provider in ("ollama", "gemini"):
         rows, replies = [], []
@@ -303,29 +319,52 @@ def baseline():
             print(f"{provider}: {error} {len(claims) - len(rows)} of {len(claims)} claims remain. "
                   "No leaderboard row for a partial run.")
         predictions += [(provider, replies[i]["model"], r["claim_id"], r["gold"], r["predicted"], r["source_type"],
-                         r["mutation_type"], r["fame_tier"], r["era"], replies[i]["text"]) for i, r in enumerate(rows)]
+                         r["mutation_type"], r["fame_tier"], r["era"], r["claim_season"], replies[i]["text"])
+                        for i, r in enumerate(rows)]
         if len(rows) < len(claims):
             continue
-        metrics += metric_rows(provider, rows)
-        accuracy, macro = score([r["gold"] for r in rows], [r["predicted"] for r in rows])
+        found = metric_rows(provider, rows)
+        metrics += found
+        overall = found[0]
         unreadable = sum(r["predicted"] == "unreadable" for r in rows)
-        print(f"{provider}: n={len(rows)} accuracy={accuracy:.3f} macro_f1={macro:.3f} unreadable={unreadable}")
+        print(f"{tag} {provider}: n={len(rows)} macro_f1={overall[5]:.3f} accuracy={overall[4]:.3f} "
+              f"recall={dict(zip(LABELS, overall[6:]))} unreadable={unreadable}")
         config = llm.load_models()
         model = replies[0]["model"]
         runs.log_run({
-            "stage": "03_closed_book", "provider": provider, "model": model, "split": "dev", "n": len(rows),
+            "stage": "03_closed_book", "provider": provider, "model": model, "split": split, "n": len(rows),
             "config_hash": runs.config_hash(
                 stage="03_closed_book", provider=provider, model=model,
                 params={"temperature": config["temperature"], "seed": config["seed"], "json_mode": False},
-                prompt_hash=file_hash(PROMPT), split="dev", split_file_hash=file_hash(EVALS / "dev.jsonl"),
+                prompt_hash=file_hash(PROMPT), split=split, split_file_hash=file_hash(split_file),
                 parser_version=PARSER_VERSION),
-            "accuracy": round(accuracy, 4), "macro_f1": round(macro, 4),
+            "accuracy": round(overall[4], 4), "macro_f1": round(overall[5], 4),
+            **{f"recall_{label}": ("" if value == "" else round(value, 4)) for label, value in
+               zip(LABELS, overall[6:])},
             "latency_s_mean": round(sum(r["latency_s"] for r in replies) / len(replies), 3),
             "tokens_total": sum((r["input_tokens"] or 0) + (r["output_tokens"] or 0) for r in replies),
         })
-    core.write_csv(ARTIFACTS / "predictions.csv", ["provider", "model", "claim_id", "gold", "predicted",
-                   "source_type", "mutation_type", "fame_tier", "era", "reply"], predictions)
-    core.write_csv(ARTIFACTS / "metrics.csv", ["provider", "group", "value", "n", "accuracy", "macro_f1"], metrics)
+    return predictions, metrics
+
+
+PREDICTION_COLUMNS = ["provider", "model", "claim_id", "gold", "predicted", "source_type", "mutation_type",
+                      "fame_tier", "era", "claim_season", "reply"]
+METRIC_COLUMNS = ["provider", "group", "value", "n", "accuracy", "macro_f1",
+                  *(f"recall_{label}" for label in LABELS)]
+
+
+def baseline():
+    """Closed-book answers for every dev claim, then for the labelled script holdout. Cached, so resumable."""
+    claims = [c for c in split_claims("dev") if c["label"] in LABELS]
+    if not claims:
+        raise SystemExit("No dev claims. Run build first.")
+    holdout = [c for c in core.read_jsonl(EVALS / "script_holdout.jsonl") if c["label"] in LABELS]
+    predictions, metrics = ask_models(claims, "dev", EVALS / "dev.jsonl", "dev")
+    core.write_csv(ARTIFACTS / "predictions.csv", PREDICTION_COLUMNS, predictions)
+    core.write_csv(ARTIFACTS / "metrics.csv", METRIC_COLUMNS, metrics)
+    predictions, metrics = ask_models(holdout, "script_holdout", EVALS / "script_holdout.jsonl", "script holdout")
+    core.write_csv(ARTIFACTS / "predictions_script_holdout.csv", PREDICTION_COLUMNS, predictions)
+    core.write_csv(ARTIFACTS / "metrics_script_holdout.csv", METRIC_COLUMNS, metrics)
 
 
 def main(argv=None):

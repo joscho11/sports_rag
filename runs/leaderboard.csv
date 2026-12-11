@@ -1,5 +1,7 @@
-run_id,stage,config_hash,provider,model,split,n,accuracy,macro_f1,latency_s_mean,tokens_total,timestamp
-20261209T221444Z,01_setup,,ollama,llama3.2:3b,,,,,5.33,68,2026-12-09T22:14:44+00:00
-20261209T221444Z,01_setup,,gemini,gemini-3.5-flash-lite,,,,,5.14,84,2026-12-09T22:14:44+00:00
-20261210T224643Z,03_closed_book,3d5fc8f52721,ollama,llama3.2:3b,dev,285,0.3333,0.268,2.235,44924,2026-12-10T22:46:43+00:00
-20261210T231508Z,03_closed_book,ed505b034728,gemini,gemini-3.5-flash-lite,dev,285,0.5649,0.5689,0.748,39542,2026-12-10T23:15:08+00:00
+run_id,stage,config_hash,provider,model,split,n,macro_f1,accuracy,recall_supported,recall_contradicted,recall_not_found,latency_s_mean,tokens_total,timestamp
+20261209T221444Z,01_setup,,ollama,llama3.2:3b,,,,,,,,5.33,68,2026-12-09T22:14:44+00:00
+20261209T221444Z,01_setup,,gemini,gemini-3.5-flash-lite,,,,,,,,5.14,84,2026-12-09T22:14:44+00:00
+20261210T224643Z,03_closed_book,3d5fc8f52721,ollama,llama3.2:3b,dev,285,0.268,0.3333,,,,2.235,44924,2026-12-10T22:46:43+00:00
+20261210T231508Z,03_closed_book,ed505b034728,gemini,gemini-3.5-flash-lite,dev,285,0.5689,0.5649,,,,0.748,39542,2026-12-10T23:15:08+00:00
+20261211T032303Z,03_closed_book,6443e4648a3e,ollama,llama3.2:3b,dev,320,0.256,0.3187,0.5319,0.0,0.675,2.256,50321,2026-12-11T03:23:03+00:00
+20261211T032303Z,03_closed_book,5e46ade405ac,ollama,llama3.2:3b,script_holdout,22,0.1667,0.0909,0.0909,,,2.241,3307,2026-12-11T03:23:03+00:00

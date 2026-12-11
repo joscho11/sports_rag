@@ -55,3 +55,17 @@ def test_unknown_column_leaves_file_alone(tmp_path):
         runs.log_run({"latency": 1}, path)
     assert path.read_bytes() == before
     assert list(tmp_path.iterdir()) == [path]
+
+
+def test_rerun_with_same_config_hash_replaces_its_rows(tmp_path):
+    """A repeated closed-book run must not leave two rows behind, and must keep the newest numbers."""
+    path = tmp_path / "leaderboard.csv"
+    first = {"stage": "03_closed_book", "provider": "gemini", "split": "dev", "n": 320,
+             "config_hash": runs.config_hash(model="m", split="dev"), "macro_f1": 0.5, "accuracy": 0.5,
+             "recall_supported": 0.6}
+    runs.log_run([first, {**first, "provider": "ollama", "config_hash": runs.config_hash(model="o")}], path)
+    runs.log_run({**first, "macro_f1": 0.6, "recall_supported": 0.7}, path)
+    rows = read(path)
+    mine = [r for r in rows if r["config_hash"] == first["config_hash"]]
+    assert len(rows) == 2 and len(mine) == 1
+    assert mine[0]["macro_f1"] == "0.6" and mine[0]["recall_supported"] == "0.7"

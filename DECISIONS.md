@@ -76,3 +76,13 @@
   nothing was folded for them. Joseph agreement stays 53/53 on rows he actually labelled. Gemini closed-book
   run is partial (303/320 dev) pending quota reset. Test set still carries the old wording leak (0.616) and is
   kept frozen for now. Sheets gain a final_label column; joseph_label stays blank.
+- D14 Test rebuilt as v2 (2026-12-11), owner approved; nothing had been scored on test. Why: test still had the
+  D12 wording leak (pre-1999 stat-style claims all not_found). Same fix as train/dev, test pages only
+  (`python -m src.evals.revise test_v2`): added 40 supported/contradicted pre-1999 claims (20+20, evidence type
+  page_row, same templates) from season tables on test players' pages, and removed the 2 script claims (they stay
+  in script_holdout.jsonl). Rows 282 -> 320. Label mix supported/contradicted/not_found 122/120/40 -> 140/140/40
+  (stat 60+60 -> 80+80, text 60+60, not_found 40). No page crosses splits; train, dev and script_holdout
+  untouched. Leak check (TF-IDF + logistic regression on train text, macro F1) on test, all claims
+  0.616 -> 0.563 (dev 0.558); stat-style 0.607 -> 0.537 (dev 0.488). Old test sha256
+  b5c8305e5283e3fd886a809815c8a5520d3655a6007a18b652b4c1a32c5c03e1 (D10, superseded). New test.jsonl sha256:
+  ee0604ea1f402a532eb3dca7ed9805bafa35bd8a47f9411c2557b0f61e4b8f79. Frozen again; the hash test now reads D14.

@@ -245,10 +245,32 @@ def apply():
     print(json.dumps(leak_report(), indent=1))
 
 
+def rebuild_test():
+    """Test v2 (D14): drop its 2 script claims (kept in the holdout) and add pre-1999 supported / contradicted
+    claims, same recipe as train and dev. Run once on the frozen v1 file; refuses to run on v2."""
+    data = core.Data()
+    train, dev, test = (core.read_jsonl(EVALS / f"{s}.jsonl") for s in ("train", "dev", "test"))
+    if any(c["gold_evidence"] and c["gold_evidence"][0].get("type") == "page_row" for c in test if c["source_type"] == "stat"):
+        print("test already v2; nothing to do")
+        return
+    test = [c for c in test if c["source_type"] != "script"]
+    taken = {c["text"] for rows in (train, dev, test) for c in rows}
+    ids = {c["claim_id"] for rows in (train, dev, test) for c in rows}
+    old = sum(c["source_type"] == "not_found" and kind_of(c)[0] == "old_season" for c in test)
+    have = sum(c["source_type"] == "stat" and c["claim_season"] < FIRST_TABLE_SEASON for c in test)
+    added = [c for c in old_table_claims(data, "test", max(2 * old - have, 0), taken) if c["claim_id"] not in ids]
+    core.write_jsonl(EVALS / "test.jsonl", sorted({c["claim_id"]: c for c in test + added}.values(),
+                                                 key=lambda c: c["claim_id"]))
+    print(f"test v2: {old} pre-1999 not_found; added {Counter(c['label'] for c in added)}")
+    print(json.dumps(leak_report(), indent=1))
+
+
 def main(argv=None):
     step = (argv or sys.argv[1:] or ["apply"])[0]
     if step == "apply":
         apply()
+    elif step == "test_v2":
+        rebuild_test()
     else:
         print(json.dumps(leak_report(), indent=1))
 

@@ -34,13 +34,13 @@ def test_no_page_is_in_two_splits():
         assert not [i for i in used if splits[i] != split], split
 
 
-def test_test_split_matches_d10():
+def test_test_split_matches_d14():
     decisions = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
-    entry = re.search(r"^- D10\b.*?(?=^- D\d|\Z)", decisions, re.M | re.S)
+    entry = re.search(r"^- D14\b.*?(?=^- D\d|\Z)", decisions, re.M | re.S)
     if not entry:
-        pytest.skip("D10 not written yet")
-    frozen = re.search(r"\b[0-9a-f]{64}\b", entry[0])
-    assert frozen, "D10 has no sha256"
+        pytest.skip("D14 not written yet")
+    frozen = re.findall(r"\b[0-9a-f]{64}\b", entry[0])[-1:]
+    assert frozen, "D14 has no sha256"
     assert hashlib.sha256((core.EVALS / "test.jsonl").read_bytes()).hexdigest() == frozen[0]
 
 
@@ -153,12 +153,10 @@ def test_script_claims_only_in_holdout(claims):
     holdout = core.read_jsonl(core.EVALS / "script_holdout.jsonl")
     if not holdout:
         pytest.skip("holdout not written")
-    ids = {c["claim_id"] for c in holdout}
     for split in ("train", "dev"):
         assert not [c["claim_id"] for c in claims[split] if c["source_type"] == "script"], split
-    # test stays byte-frozen, so its script claims stay there and are copied into the holdout
-    test_scripts = {c["claim_id"] for c in claims["test"] if c["source_type"] == "script"}
-    assert test_scripts and test_scripts <= ids
+    # test v2 (D14) has no script claims either
+    assert not [c["claim_id"] for c in claims["test"] if c["source_type"] == "script"]
     assert sum(c["label_method"] == "claude_proposed" for c in holdout) == 40
 
 

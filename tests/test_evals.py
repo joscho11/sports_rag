@@ -159,7 +159,7 @@ def test_script_claims_only_in_holdout(claims):
     # test stays byte-frozen, so its script claims stay there and are copied into the holdout
     test_scripts = {c["claim_id"] for c in claims["test"] if c["source_type"] == "script"}
     assert test_scripts and test_scripts <= ids
-    assert sum(c["label"] == "needs_joseph" for c in holdout) == 40
+    assert sum(c["label_method"] == "claude_proposed" for c in holdout) == 40
 
 
 def test_recalls_per_label():
@@ -174,3 +174,19 @@ def test_pre_1999_claims_are_not_all_not_found(claims):
         old = [c for c in claims[split] if c["source_type"] in ("stat", "not_found") and (c["claim_season"] or 9999) < 1999]
         labels = {c["label"] for c in old}
         assert labels == set(core.LABELS), (split, labels)
+
+
+def test_joseph_label_method_only_for_his_real_labels():
+    real = {r["claim_id"] for r in core.read_csv(core.EVALS / "joseph_labels_only.csv")}
+    stray = [c["claim_id"] for split in ("train", "dev", "script_holdout")
+             for c in core.read_jsonl(core.EVALS / f"{split}.jsonl")
+             if c["label_method"] == "joseph" and c["claim_id"] not in real]
+    assert not stray, stray
+
+
+def test_joseph_label_method_only_for_his_real_labels():
+    real = {r["claim_id"] for r in core.read_csv(core.EVALS / "joseph_labels_only.csv")}
+    stray = [c["claim_id"] for split in ("train", "dev", "script_holdout")
+             for c in core.read_jsonl(core.EVALS / f"{split}.jsonl")
+             if c["label_method"] == "joseph" and c["claim_id"] not in real]
+    assert not stray, stray

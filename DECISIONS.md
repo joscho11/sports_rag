@@ -66,3 +66,13 @@
   Gemini rerun hit its daily quota (17 dev claims and most of the holdout unanswered); finish with
   `python -m src.evals.run baseline` and re-run the notebook. Earlier dev rows on the leaderboard (n=285)
   belong to the old dev set.
+- D13 Stage 3 close-out, labels (2026-12-11; D12 stays as written). Joseph opted not to review the 50 proposed
+  labels (40 script claims + 10 replaced-claim rows). They are final labels with label_method "claude_proposed",
+  never "joseph", and are reported separately from his labels. Rule for compound claims: all parts verified =
+  supported, any part wrong = contradicted, otherwise not_found. A single tier-3 source (e.g. Wikipedia)
+  cannot by itself contradict a claim (c149dac9c0a47, Cam Ward 43 yards, set to not_found). Counts: 36
+  not_found, 10 supported, 4 contradicted across the 50; the 40 script claims in script_holdout.jsonl are 28
+  not_found, 10 supported, 2 contradicted. The 10 relabel-sheet claims no longer exist in any claim file, so
+  nothing was folded for them. Joseph agreement stays 53/53 on rows he actually labelled. Gemini closed-book
+  run is partial (303/320 dev) pending quota reset. Test set still carries the old wording leak (0.616) and is
+  kept frozen for now. Sheets gain a final_label column; joseph_label stays blank.

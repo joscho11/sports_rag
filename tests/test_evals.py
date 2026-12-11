@@ -11,6 +11,7 @@ from src.evals import core, run, text
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks" / "03_evals.ipynb"
+NOTEBOOKS = [NOTEBOOK, ROOT / "notebooks" / "04_baseline_rag.ipynb"]  # both print article text in one tagged cell
 
 
 @pytest.fixture(scope="module")
@@ -64,10 +65,11 @@ def test_no_claim_copies_its_gold_sentence(claims):
     assert not copied
 
 
-def test_private_notebook_cells_are_empty():
-    if not NOTEBOOK.exists():
+@pytest.mark.parametrize("notebook", NOTEBOOKS, ids=lambda path: path.name)
+def test_private_notebook_cells_are_empty(notebook):
+    if not notebook.exists():
         pytest.skip("notebook missing")
-    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
+    cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
     private = [c for c in cells if "private-output" in c["metadata"].get("tags", [])]
     assert private, "no cell is tagged private-output"
     assert not [c.get("id") for c in private if c.get("outputs")]

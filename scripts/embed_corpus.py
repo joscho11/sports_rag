@@ -1,0 +1,74 @@
+"""Chunk the corpus, embed every chunk with the real model, and load the vectors into Chroma.
+
+    .venv/Scripts/python scripts/embed_corpus.py                 # the real run (hours on a CPU, resumable)
+    .venv/Scripts/python scripts/embed_corpus.py --limit-pages 20  # small test run, never touches the real cache
+
+If the run stops, start it again: finished shards are skipped. A --limit-pages run writes only to
+%TEMP%/cowork_OS/sports_rag/embed_smoke, and clears it first.
+"""
+
+import argparse
+import json
+import shutil
+import statistics
+import sys
+import tempfile
+import time
+from functools import partial
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.rag import chunk, embed, store  # noqa: E402
+
+log = partial(print, flush=True)
+
+
+def megabytes(path):
+    """Total size of the files under path, in MB."""
+    return sum(f.stat().st_size for f in Path(path).rglob("*") if f.is_file()) / 1e6
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--limit-pages", type=int, help="use only the first N pages (test run, separate cache)")
+    parser.add_argument("--shard-size", type=int, default=2048, help="chunks per saved shard")
+    args = parser.parse_args()
+    if args.limit_pages is not None and args.limit_pages < 1:
+        parser.error("--limit-pages must be at least 1")
+
+    if args.limit_pages:
+        smoke = Path(tempfile.gettempdir()) / "cowork_OS" / "sports_rag" / "embed_smoke"
+        shutil.rmtree(smoke, ignore_errors=True)
+        emb_dir, vec_dir = smoke / "embeddings", smoke / "vector"
+    else:
+        emb_dir, vec_dir = embed.embedding_dir(), store.vector_dir()
+    log(f"chunker {chunk.chunk_cfg_hash()}  embeddings {emb_dir}  vectors {vec_dir}")
+
+    t0 = time.perf_counter()
+    pages = chunk.load_pages()[:args.limit_pages]
+    chunks = list(chunk.iter_chunks(pages))
+    words = [c["metadata"]["n_words"] for c in chunks]
+    full = sum(n == chunk.WINDOW_WORDS for n in words)
+    log(f"{len(pages)} pages -> {len(chunks)} chunks in {time.perf_counter() - t0:.0f}s; words per chunk: "
+        f"mean {statistics.fmean(words):.0f}, median {statistics.median(words):.0f}, max {max(words)}, "
+        f"{full / len(words):.0%} are full {chunk.WINDOW_WORDS}-word windows")
+
+    t0 = time.perf_counter()
+    log("loading model ...")
+    encoder = embed.Encoder(embed.load_model())
+    log(f"model ready in {time.perf_counter() - t0:.0f}s")
+    stats = embed.embed_corpus(chunks, encoder, shard_size=args.shard_size, log=log, directory=emb_dir)
+    store.build_store(chunks, embed.read_shards(emb_dir), directory=vec_dir, log=log)
+
+    log("--- summary ---")
+    log(f"chunks: {len(chunks)} from {len(pages)} pages")
+    log(f"embedding: this run {stats['encode_seconds']}s ({stats['chunks_per_second']} chunks/s), "
+        f"all runs {stats['encode_seconds_total']}s, truncated at {stats['max_seq_length']} tokens: "
+        f"{stats['truncation_rate']}")
+    log(f"cache sizes: embeddings {megabytes(emb_dir):.0f} MB, vector store {megabytes(vec_dir):.0f} MB")
+    log(json.dumps(stats))
+
+
+if __name__ == "__main__":
+    main()

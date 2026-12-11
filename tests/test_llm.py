@@ -247,7 +247,7 @@ def test_settings_are_sent(post, json_mode):
     post.return_value = reply(OLLAMA_REPLY)
     llm.complete("q", "ollama", json_mode=json_mode)
     body = post.call_args.kwargs["json"]
-    assert body["options"] == {"temperature": 0, "seed": 20261209}
+    assert body["options"] == {"temperature": 0, "seed": 20261209, "num_ctx": 8192}
     assert body.get("format") == ("json" if json_mode else None)
 
     post.return_value = reply(GEMINI_REPLY)
@@ -255,6 +255,19 @@ def test_settings_are_sent(post, json_mode):
     generation = post.call_args.kwargs["json"]["generationConfig"]
     assert (generation["temperature"], generation["seed"]) == (0, 20261209)
     assert generation.get("responseMimeType") == ("application/json" if json_mode else None)
+
+
+def test_ollama_context_window_is_optional_and_not_in_the_cache_key(post, monkeypatch):
+    config = {**llm.load_models()}
+    config.pop("ollama_num_ctx")
+    monkeypatch.setattr(llm, "load_models", lambda: config)
+    post.return_value = reply(OLLAMA_REPLY)
+    llm.complete_cached("q", "ollama")
+    assert "num_ctx" not in post.call_args.kwargs["json"]["options"]  # key absent: not sent
+    config["ollama_num_ctx"] = 4096
+    assert llm.complete_cached("q", "ollama")["cached"] is True  # the cache key ignores it
+    assert llm.complete_cached("q2", "ollama")["cached"] is False
+    assert post.call_args.kwargs["json"]["options"]["num_ctx"] == 4096
 
 
 def test_cache_hit(post):

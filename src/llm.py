@@ -123,6 +123,10 @@ def _post_gemini(url, rpm, **kwargs):
 def _ask_ollama(prompt, model, config, json_mode):
     host = ollama_host()
     body = {"model": model, "prompt": prompt, "stream": False, "options": _sampling(config)}
+    if "ollama_num_ctx" in config:
+        # Ollama's default window is small and silently cuts a long prompt, so ask for more.
+        # Kept out of _sampling() so the cache key, and every saved answer, stays valid.
+        body["options"]["num_ctx"] = config["ollama_num_ctx"]
     if json_mode:
         body["format"] = "json"
     try:

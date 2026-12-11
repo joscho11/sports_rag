@@ -86,3 +86,35 @@
   0.616 -> 0.563 (dev 0.558); stat-style 0.607 -> 0.537 (dev 0.488). Old test sha256
   b5c8305e5283e3fd886a809815c8a5520d3655a6007a18b652b4c1a32c5c03e1 (D10, superseded). New test.jsonl sha256:
   ee0604ea1f402a532eb3dca7ed9805bafa35bd8a47f9411c2557b0f61e4b8f79. Frozen again; the hash test now reads D14.
+- D15 Stage 4 baseline RAG (2026-12-11), dev only; test.jsonl untouched. Step 0 first: the Gemini closed-book run
+  finished (dev macro F1 0.564 / accuracy 0.566; holdout 0.376), 03_evals.ipynb re-run, so the D13 "partial run"
+  note is closed. Config: 8,659 Wikipedia articles cut into 162,634 chunks (200-word windows, 40-word overlap,
+  text prefixed "<title> > <section>: ", chunk_cfg_hash 154f53317fb6); embeddings BAAI/bge-small-en-v1.5 on CPU
+  (query instruction prefix, 512-token limit, 0.0% of chunks truncated); Chroma store, cosine; top 20 retrieved,
+  top 5 shown to the model; prompt configs/prompts/rag_v1.txt run once and not tuned on dev (weak spots are
+  Stage 5 targets). Trust rule (Joseph chose the scoped version): a single Wikipedia chunk may contradict a
+  claim only when it directly states a different value for the same player, stat and season (or the same fact);
+  absence or an indirect hint gives not_found. Compound claims follow D13 (all parts verified = supported, any
+  part wrong = contradicted, otherwise not_found). Reason: 90 of the 139 dev contradicted claims have a single
+  Wikipedia sentence or table row as their only possible evidence. Retrieval counts 186 of 320 dev claims (146
+  sentence gold, 40 page_row gold); the 40 not_found and the 94 stat_only claims (nflverse or schedules only)
+  have no Wikipedia gold, so they are excluded and the counts are reported (small deviation: the brief names
+  only not_found). Verdict metrics use all 320. Hit = the gold text sits whole inside a returned chunk of the
+  gold page; all 186 gold texts fit whole inside some chunk, so the ceiling is 100%. Retrieval results:
+  recall@1 0.414, @5 0.651, @20 0.710, MRR 0.510 (sentence 0.445/0.630/0.685; table row 0.300/0.725/0.800).
+  Verdicts, dev n=320, macro F1 / accuracy, closed-book to RAG: gemini-3.5-flash-lite 0.564/0.566 to
+  0.706/0.731 (recall supported 0.70, contradicted 0.68, not_found 1.00); llama3.2:3b 0.256/0.319 to
+  0.467/0.528 (recall 0.82, 0.24, 0.53). Leaderboard config hashes: gemini b9d984100975, ollama 96ed7cd4d1ca.
+  Failure pattern: Gemini was right 97.5% (118/121) when the gold chunk was in the top 5 and 37% (24/65) when
+  not; 85 of its 86 errors are "not_found" on a supported or contradicted claim (it said not_found 125 times for
+  40 true cases, so its 1.00 not_found recall is partly caution). Llama is right 67% (81/121) even with the gold
+  chunk shown, and called 70 contradicted claims supported. Stat-only claims: Gemini 55%, llama 46% (weak spot
+  stated, not fixed; Stage 7 stat tool). Stage 5 first target: the 29% of claims whose evidence is not in the
+  top 20 (keyword plus embedding search, narrowing to the named player's article; hypotheses, not results).
+  Caveats: Gemini wrote the text claims it is scored on (text 76%, stat 64%). Local model fix: Ollama's default
+  context cut prompts to about 2,048 tokens (a 4,544-token probe reported 2,050 read), so configs/models.yaml
+  gained ollama_num_ctx 8192, sent in the request options only; the closed-book cache key is unchanged. Largest
+  RAG prompt was 2,209 tokens (llama) and 2,809 (gemini, its own count). Cost: embedding took 5,452 s (29.8
+  chunks/s, one pass); caches in cache/ (git-ignored): embeddings 242 MiB, vector store 1,504 MiB, model files
+  129 MiB; one config exists, nothing pruned. New dependencies pinned in requirements.txt: torch 2.15.0,
+  sentence-transformers 6.3.0, chromadb 1.5.9, numpy 2.4.6.

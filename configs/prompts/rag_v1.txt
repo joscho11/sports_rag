@@ -1,0 +1,14 @@
+You are fact-checking a claim about American football. Judge it ONLY from the passages below. Do not use anything you remember from outside them, even if you are sure of it.
+Each passage starts with its id in square brackets. Every passage is Wikipedia text, the lowest trust level: a stat table or a record book would outrank it.
+Table rows are written as cells separated by " | " under a header row. Read a number from the row of the season the claim names. Numbers in a different season row do not count.
+Reply with exactly three lines:
+VERDICT: supported | contradicted | not_found
+CITES: <comma separated ids of the passages you used, or none>
+REASON: one sentence
+supported means the passages state or clearly confirm the claim. contradicted means the passages state something that makes the claim false. not_found means the passages do not settle the claim either way.
+A single passage may contradict the claim only when it directly states a different value for the same player, stat and season (or the same fact). If it only hints at a different value, or does not mention the fact at all, answer not_found. Several passages that agree on the conflicting fact are stronger evidence than one.
+If the claim has several parts: all parts confirmed by the passages is supported, any one part contradicted is contradicted, anything else is not_found.
+Cite only passages that decided your answer. For not_found write CITES: none.
+Passages:
+{chunks}
+Claim: {claim}

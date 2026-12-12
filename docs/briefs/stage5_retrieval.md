@@ -39,8 +39,16 @@ Retrieval-only metrics need no LLM. **Compute recall for every arm first**, then
 
 CLI: `python -m src.rag.run --split dev --provider gemini --retriever {dense,bm25,hybrid,hybrid_page,hybrid_rerank}`, plus a retrieval-only mode (`--retrieval-only`) that makes no LLM calls. The config_hash must include the retriever, fusion k, candidate depth and reranker model. Reuse `src/rag/metrics.py`, `store.py`, `pipeline.py`, `embed.py` and `src/runs.py`; don't duplicate them.
 
-## Notebook `notebooks/05_retrieval.ipynb`
-- A plain-language explainer before each arm: what keyword search is and why names and numbers favor it; what RRF does, with a 3-row toy example; what the page boost does; what a reranker is, and why it's slower but sharper.
+## Notebook `notebooks/05_retrieval.ipynb`: a guided lab
+Joseph runs this notebook cell by cell himself to learn the material, so build it as a lab, not a report. Follow the style of `notebooks/00_lab_foundations.ipynb`.
+- **Speed:** every cell runs in seconds. All heavy work (BM25 index, embeddings, reranker scoring over dev, Gemini runs) is precomputed by background scripts, and the notebook only loads the results. Total run time is under 3 minutes.
+- **One idea per cell,** with short plain-language markdown above each one.
+- **"🔮 Predict" cells** before key results, such as which chunk BM25 ranks first, how much hybrid adds, and whether the reranker beats hybrid. The discussion goes after the output.
+- **"🧪 Try it" cells:** an editable claim run live through dense, BM25 and hybrid side by side (top 5 titles and sections); the RRF constant (60 vs 5) and candidate depth; reranker on/off for one claim.
+- **Mechanics by hand:** BM25 scoring of one query against 3 chunks, written out term by term (term frequency, inverse document frequency, length normalization) and checked against the library; RRF fusion of two short ranked lists, by hand and then with `src/rag/hybrid.py`.
+- **Code tour:** one markdown cell per new file (`bm25.py`, `hybrid.py`, `rerank.py`, run flags), 3-5 lines each, saying what it does and where it is called.
+- **"Check yourself" questions** at the end of each section, answered to the project lead in chat. No answers go in the notebook.
+- **Public repo:** commit with outputs cleared if any cell prints article or chunk text, plus a top note saying so. Execute a copy in scratch to verify it.
 - Charts:
   - a recall@k curve with one line per arm
   - a bar chart of Gemini macro F1 per arm, with the Stage 4 dense bar and the closed-book line

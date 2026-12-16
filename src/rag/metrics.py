@@ -19,8 +19,13 @@ def _sha(text):
 
 
 def gold_kind(claim):
-    """Which kind of evidence a claim has: sentence, page_row, stat_only (nflverse tables) or none."""
+    """Which kind of evidence a claim has: sentence, compound, page_row, stat_only (nflverse tables) or none.
+
+    A compound claim has a sentence and a stat reference, so a retrieval hit covers only its sentence part.
+    """
     kinds = {ref["type"] for ref in claim["gold_evidence"]}
+    if {"sentence", "stat"} <= kinds:
+        return "compound"
     if "sentence" in kinds:
         return "sentence"
     if "page_row" in kinds:

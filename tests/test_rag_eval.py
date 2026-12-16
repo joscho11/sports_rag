@@ -96,12 +96,13 @@ def test_recall_and_mrr_by_hand():
 
 
 def test_eligibility_groups():
-    cases = {"none": [], "stat_only": [STAT_REF], "sentence": [sentence_ref(), STAT_REF], "page_row": [row_ref()]}
+    cases = {"none": [], "stat_only": [STAT_REF], "sentence": [sentence_ref(), row_ref()],
+             "compound": [sentence_ref(), STAT_REF], "page_row": [row_ref(), STAT_REF]}
     for kind, refs in cases.items():
         claim = make_claim(refs)
         assert metrics.gold_kind(claim) == kind
         gold, _ = metrics.gold_texts(claim, SIDECAR, PAGES)
-        assert metrics.eligible(claim, gold) == (kind in ("sentence", "page_row"))
+        assert metrics.eligible(claim, gold) == (kind in ("sentence", "compound", "page_row"))
     lost = make_claim([sentence_ref("Not in the sidecar.")])  # kind sentence, but no text to look for
     gold, missing = metrics.gold_texts(lost, SIDECAR, PAGES)
     assert metrics.gold_kind(lost) == "sentence" and not metrics.eligible(lost, gold) and missing == 1

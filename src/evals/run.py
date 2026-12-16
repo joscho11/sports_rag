@@ -276,19 +276,26 @@ def recalls(gold, predicted):
                     if label in gold else "") for label in LABELS}
 
 
-def metric_rows(provider, rows):
-    """One line per group: macro F1 first, then accuracy and recall for each label.
+def precisions(gold, predicted):
+    """{label: share of the claims answered with that label that are right, or "" if it was never answered}."""
+    return {label: (sum(g == p == label for g, p in zip(gold, predicted)) / predicted.count(label)
+                    if label in predicted else "") for label in LABELS}
 
-    For a label group, accuracy is that label's recall and F1 counts the whole set.
+
+def metric_rows(provider, rows):
+    """One line per group: accuracy, macro F1, then recall and precision for each label.
+
+    For a label group, accuracy is that label's recall, while F1 and precision count the whole set.
     """
     gold, predicted = [r["gold"] for r in rows], [r["predicted"] for r in rows]
 
-    def line(group, value, mine, macro=None):
+    def line(group, value, mine, macro=None, exact=None):
         g, p = [r["gold"] for r in mine], [r["predicted"] for r in mine]
         accuracy, own = score(g, p)
         found = recalls(g, p)
+        exact = precisions(g, p) if exact is None else exact
         return (provider, group, value, len(mine), accuracy, own if macro is None else macro,
-                *(found[label] for label in LABELS))
+                *(found[label] for label in LABELS), *(exact[label] for label in LABELS))
 
     out = [line("overall", "all", rows)]
     groups = {"label": lambda r: r["gold"], "source_type": lambda r: r["source_type"],
@@ -298,9 +305,19 @@ def metric_rows(provider, rows):
     for title, key in groups.items():
         for value in sorted({key(r) for r in rows} - {None}):
             mine = [r for r in rows if key(r) == value]
+            # precision inside a single gold label would always be 1, so it is taken over every row
+            exact = ({label: precisions(gold, predicted)[label] if label == value else "" for label in LABELS}
+                     if title == "label" else None)
             out.append(line(title, value, mine, f1(gold, predicted, value) if title == "label"
-                            else "" if title == "mutation_type" else None))
+                            else "" if title == "mutation_type" else None, exact))
     return out
+
+
+def leaderboard_scores(overall):
+    """The score columns of a leaderboard row, from the first line of metric_rows()."""
+    scores = dict(zip(METRIC_COLUMNS, overall))
+    names = ["accuracy", "macro_f1", *(f"{kind}_{label}" for kind in ("recall", "precision") for label in LABELS)]
+    return {name: "" if scores[name] == "" else round(scores[name], 4) for name in names}
 
 
 def ask_models(claims, split, split_file, tag):
@@ -328,7 +345,8 @@ def ask_models(claims, split, split_file, tag):
         overall = found[0]
         unreadable = sum(r["predicted"] == "unreadable" for r in rows)
         print(f"{tag} {provider}: n={len(rows)} macro_f1={overall[5]:.3f} accuracy={overall[4]:.3f} "
-              f"recall={dict(zip(LABELS, overall[6:]))} unreadable={unreadable}")
+              f"recall={dict(zip(LABELS, overall[6:9]))} precision={dict(zip(LABELS, overall[9:]))} "
+              f"unreadable={unreadable}")
         config = llm.load_models()
         model = replies[0]["model"]
         runs.log_run({
@@ -338,9 +356,7 @@ def ask_models(claims, split, split_file, tag):
                 params={"temperature": config["temperature"], "seed": config["seed"], "json_mode": False},
                 prompt_hash=file_hash(PROMPT), split=split, split_file_hash=file_hash(split_file),
                 parser_version=PARSER_VERSION),
-            "accuracy": round(overall[4], 4), "macro_f1": round(overall[5], 4),
-            **{f"recall_{label}": ("" if value == "" else round(value, 4)) for label, value in
-               zip(LABELS, overall[6:])},
+            **leaderboard_scores(overall),
             "latency_s_mean": round(sum(r["latency_s"] for r in replies) / len(replies), 3),
             "tokens_total": sum((r["input_tokens"] or 0) + (r["output_tokens"] or 0) for r in replies),
         })
@@ -350,7 +366,7 @@ def ask_models(claims, split, split_file, tag):
 PREDICTION_COLUMNS = ["provider", "model", "claim_id", "gold", "predicted", "source_type", "mutation_type",
                       "fame_tier", "era", "claim_season", "reply"]
 METRIC_COLUMNS = ["provider", "group", "value", "n", "accuracy", "macro_f1",
-                  *(f"recall_{label}" for label in LABELS)]
+                  *(f"recall_{label}" for label in LABELS), *(f"precision_{label}" for label in LABELS)]
 
 
 def baseline():

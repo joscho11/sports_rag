@@ -71,12 +71,13 @@ def retrieval_metric_rows(rows):
 def print_retrieval(rows, missing):
     """Counts of what could and could not be scored, then recall and MRR."""
     kinds = [r["gold_kind"] for r in rows]
-    unresolved = sum(r["gold_kind"] in ("sentence", "page_row") and not r["eligible"] for r in rows)
+    unresolved = sum(r["gold_kind"] in ("sentence", "compound", "page_row") and not r["eligible"] for r in rows)
     print(f"retrieval: {len(rows)} claims, {sum(r['eligible'] for r in rows)} eligible; excluded: "
           f"{kinds.count('none')} not_found (no evidence), {kinds.count('stat_only')} stat_only "
           f"(nflverse or schedules only), {unresolved} with gold text missing; "
           f"{missing} gold texts could not be found")
-    for title, key in (("overall", None), ("sentence gold", "sentence"), ("page_row gold", "page_row")):
+    for title, key in (("overall", None), ("sentence gold", "sentence"), ("compound gold", "compound"),
+                       ("page_row gold", "page_row")):
         ranks = [r["rank"] for r in rows if r["eligible"] and key in (None, r["gold_kind"])]
         found = metrics.summary(ranks)
         print(f"  {title}: n={found['n_eligible']} recall@1={found['recall_1']:.3f} "
@@ -101,8 +102,7 @@ def leaderboard_row(provider, model, overall, replies, rows):
             prompt_hash=closed_book.file_hash(pipeline.PROMPT), provider=provider, model=model, params=params,
             split="dev", split_file_hash=closed_book.file_hash(EVALS / "dev.jsonl"),
             parser_version=pipeline.PARSER_VERSION),
-        "accuracy": round(overall[4], 4), "macro_f1": round(overall[5], 4),
-        **{f"recall_{label}": ("" if value == "" else round(value, 4)) for label, value in zip(LABELS, overall[6:])},
+        **closed_book.leaderboard_scores(overall),
         "latency_s_mean": round(sum(r["latency_s"] for r in replies) / len(replies), 3),
         "tokens_total": sum((r["input_tokens"] or 0) + (r["output_tokens"] or 0) for r in replies),
     }
@@ -135,7 +135,7 @@ def report(provider, claims, replies):
     runs.log_run(leaderboard_row(provider, model, overall, replies, rows))
     prompt_tokens = [a["input_tokens"] for a in replies if a["input_tokens"] is not None]
     print(f"rag {provider}: n={len(rows)} macro_f1={overall[5]:.3f} accuracy={overall[4]:.3f} "
-          f"recall={dict(zip(LABELS, overall[6:]))}")
+          f"recall={dict(zip(LABELS, overall[6:9]))} precision={dict(zip(LABELS, overall[9:]))}")
     print(f"  unreadable={sum(r['predicted'] == 'unreadable' for r in rows)} "
           f"invalid_cites={sum(not a['cites_valid'] for a in replies)} "
           f"no_cites={sum(not a['cites'] for a in replies)} "

@@ -69,3 +69,32 @@ def test_rerun_with_same_config_hash_replaces_its_rows(tmp_path):
     mine = [r for r in rows if r["config_hash"] == first["config_hash"]]
     assert len(rows) == 2 and len(mine) == 1
     assert mine[0]["macro_f1"] == "0.6" and mine[0]["recall_supported"] == "0.7"
+
+
+def test_superseded_defaults_to_false_including_old_rows(tmp_path):
+    path = tmp_path / "leaderboard.csv"
+    path.write_text("model,config_hash\nold,aaa\n", encoding="utf-8")
+    runs.log_run([{"model": "new"}, {"model": "flagged", "superseded": "true"}], path)
+    assert [r["superseded"] for r in read(path)] == ["false", "false", "true"]
+
+
+def test_update_run_edits_matching_rows_in_place(tmp_path):
+    path = tmp_path / "leaderboard.csv"
+    runs.log_run([{"model": "a", "config_hash": "aaa"}, {"model": "b", "config_hash": "bbb"},
+                  {"model": "c", "config_hash": "ccc"}], path)
+    runs.update_run("bbb", path, superseded="true", precision_not_found=0.32)
+    rows = read(path)
+    assert [r["model"] for r in rows] == ["a", "b", "c"]
+    assert [r["superseded"] for r in rows] == ["false", "true", "false"]
+    assert rows[1]["precision_not_found"] == "0.32"
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("wanted, fields", [("zzz", {"model": "x"}), ("", {"model": "x"}), ("aaa", {"nope": 1})])
+def test_update_run_errors_leave_file_alone(tmp_path, wanted, fields):
+    path = tmp_path / "leaderboard.csv"
+    runs.log_run([{"model": "a", "config_hash": "aaa"}, {"model": "setup"}], path)
+    before = path.read_bytes()
+    with pytest.raises(ValueError):
+        runs.update_run(wanted, path, **fields)
+    assert path.read_bytes() == before

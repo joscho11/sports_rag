@@ -169,6 +169,26 @@ def test_recalls_per_label():
     assert run.recalls(["supported"], ["supported"])["not_found"] == ""
 
 
+def test_precision_per_label():
+    gold = ["supported", "supported", "contradicted", "not_found"]
+    predicted = ["supported", "not_found", "supported", "not_found"]
+    assert run.precisions(gold, predicted) == {"supported": 0.5, "contradicted": "", "not_found": 0.5}
+
+
+def test_metric_rows_precision_columns():
+    rows = [{"gold": g, "predicted": p, "source_type": "text", "claim_season": 2000, "fame_tier": "high",
+             "era": "2000-2014", "mutation_type": "none"}
+            for g, p in [("supported", "not_found"), ("not_found", "not_found"), ("contradicted", "contradicted")]]
+    table = {(line[1], line[2]): dict(zip(run.METRIC_COLUMNS, line)) for line in run.metric_rows("m", rows)}
+    assert all(len(line) == len(run.METRIC_COLUMNS) for line in run.metric_rows("m", rows))
+    assert table["overall", "all"]["precision_not_found"] == 0.5
+    assert table["overall", "all"]["precision_supported"] == ""
+    assert table["label", "not_found"]["precision_not_found"] == 0.5  # over every row, not the label's own
+    assert table["label", "not_found"]["precision_contradicted"] == ""
+    scores = run.leaderboard_scores(run.metric_rows("m", rows)[0])
+    assert (scores["precision_contradicted"], scores["recall_supported"], scores["accuracy"]) == (1.0, 0.0, 0.6667)
+
+
 def test_pre_1999_claims_are_not_all_not_found(claims):
     for split in ("train", "dev"):
         old = [c for c in claims[split] if c["source_type"] in ("stat", "not_found") and (c["claim_season"] or 9999) < 1999]

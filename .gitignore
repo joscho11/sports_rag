@@ -2,10 +2,16 @@
 .venv/
 cache/
 data/raw/
-runs/*/artifacts/
+runs/*/artifacts/*
+!runs/04_baseline_rag/artifacts/metrics_*.csv
+!runs/04_baseline_rag/artifacts/retrieval_metrics.csv
+!runs/05_retrieval/artifacts/metrics_*.csv
+!runs/05_retrieval/artifacts/retrieval_metrics.csv
 __pycache__/
 .ipynb_checkpoints/
 data/evals/joseph_label.csv
 data/evals/joseph_label_v2.csv
 data/evals/joseph_script_label.csv
 data/evals/joseph_relabel.csv
+!runs/04_baseline_rag/artifacts/retrieval.csv
+!runs/05_retrieval/artifacts/retrieval*.csv

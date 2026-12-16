@@ -96,18 +96,27 @@
   claim only when it directly states a different value for the same player, stat and season (or the same fact);
   absence or an indirect hint gives not_found. Compound claims follow D13 (all parts verified = supported, any
   part wrong = contradicted, otherwise not_found). Reason: 90 of the 139 dev contradicted claims have a single
-  Wikipedia sentence or table row as their only possible evidence. Retrieval counts 186 of 320 dev claims (146
+  Wikipedia sentence or table row as their only possible evidence.
+  Amendment (Stage 5): disclosure, the scoped trust rule was motivated by counts taken from dev labels (the 90 of
+  139 contradicted claims above), so dev results for it are not independent of that choice.
+  Retrieval counts 186 of 320 dev claims (146
   sentence gold, 40 page_row gold); the 40 not_found and the 94 stat_only claims (nflverse or schedules only)
   have no Wikipedia gold, so they are excluded and the counts are reported (small deviation: the brief names
   only not_found). Verdict metrics use all 320. Hit = the gold text sits whole inside a returned chunk of the
   gold page; all 186 gold texts fit whole inside some chunk, so the ceiling is 100%. Retrieval results:
   recall@1 0.414, @5 0.651, @20 0.710, MRR 0.510 (sentence 0.445/0.630/0.685; table row 0.300/0.725/0.800).
+  Amendment (Stage 5): the 146 "sentence gold" claims include 26 compound claims (a sentence reference plus a
+  stat reference), now their own group: recall@1/5/20 0.231/0.577/0.615, MRR 0.334 (n=26). A hit there covers
+  only the sentence half. Sentence-only (n=120): 0.492/0.642/0.700, MRR 0.556. Table row (n=40) is unchanged.
   Verdicts, dev n=320, macro F1 / accuracy, closed-book to RAG: gemini-3.5-flash-lite 0.564/0.566 to
   0.706/0.731 (recall supported 0.70, contradicted 0.68, not_found 1.00); llama3.2:3b 0.256/0.319 to
   0.467/0.528 (recall 0.82, 0.24, 0.53). Leaderboard config hashes: gemini b9d984100975, ollama 96ed7cd4d1ca.
   Failure pattern: Gemini was right 97.5% (118/121) when the gold chunk was in the top 5 and 37% (24/65) when
   not; 85 of its 86 errors are "not_found" on a supported or contradicted claim (it said not_found 125 times for
-  40 true cases, so its 1.00 not_found recall is partly caution). Llama is right 67% (81/121) even with the gold
+  40 true cases, so its 1.00 not_found recall is partly caution).
+  Amendment (Stage 5): the 97.5% (118/121) is among the 186 claims that have Wikipedia evidence, not all 320.
+  Gemini not_found precision is 0.32 (40 of 125 not_found answers right); llama's is 0.28.
+  Llama is right 67% (81/121) even with the gold
   chunk shown, and called 70 contradicted claims supported. Stat-only claims: Gemini 55%, llama 46% (weak spot
   stated, not fixed; Stage 7 stat tool). Stage 5 first target: the 29% of claims whose evidence is not in the
   top 20 (keyword plus embedding search, narrowing to the named player's article; hypotheses, not results).

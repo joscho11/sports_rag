@@ -23,19 +23,19 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "  # fo
 MAX_SEQ_LENGTH = 512  # tokens the model reads; anything longer is cut off
 
 
-def model_slug():
-    return MODEL_NAME.replace("/", "__")
+def model_slug(model_name=MODEL_NAME):
+    return model_name.replace("/", "__")
 
 
-def embedding_dir():
+def embedding_dir(model_name=MODEL_NAME):
     """Where this model's vectors for this chunking setup are kept (gitignored)."""
-    return ROOT / "cache" / "embeddings" / f"{model_slug()}__{chunk.chunk_cfg_hash()}"
+    return ROOT / "cache" / "embeddings" / f"{model_slug(model_name)}__{chunk.chunk_cfg_hash()}"
 
 
-def load_model():
+def load_model(model_name=MODEL_NAME):
     """Load the embedding model on the CPU. The first call downloads it into cache/huggingface."""
     from sentence_transformers import SentenceTransformer  # slow import, so only when needed
-    model = SentenceTransformer(MODEL_NAME, device="cpu")
+    model = SentenceTransformer(model_name, device="cpu")
     model.max_seq_length = MAX_SEQ_LENGTH
     return model
 
@@ -98,7 +98,8 @@ def truncation_rate(chunks, tokenizer, limit):
     return over / len(chunks) if chunks else None
 
 
-def embed_corpus(chunks, encode, shard_size=2048, log=print, directory=None, corpus_version=None):
+def embed_corpus(chunks, encode, shard_size=2048, log=print, directory=None, corpus_version=None,
+                 model_name=MODEL_NAME):
     """Embed every chunk, saving shard_00000.npy (vectors) and shard_00000.keys.json (chunk ids) per shard.
 
     chunks: ordered list of chunk dicts. encode(list of texts) returns one vector per text.
@@ -106,13 +107,13 @@ def embed_corpus(chunks, encode, shard_size=2048, log=print, directory=None, cor
     ids differ from what is expected raises. meta.json pins the corpus and chunk count, so resuming
     against a changed corpus raises too. Writes stats.json at the end and returns those stats.
     """
-    directory = Path(directory or embedding_dir())
+    directory = Path(directory or embedding_dir(model_name))
     directory.mkdir(parents=True, exist_ok=True)
     ids = [c["metadata"]["chunk_id"] for c in chunks]
     if len(set(ids)) != len(ids):
         raise ValueError("chunk ids are not unique")
     n_shards = -(-len(ids) // shard_size)
-    want = {"model": MODEL_NAME, "chunk_cfg": chunk.chunk_cfg(), "chunk_cfg_hash": chunk.chunk_cfg_hash(),
+    want = {"model": model_name, "chunk_cfg": chunk.chunk_cfg(), "chunk_cfg_hash": chunk.chunk_cfg_hash(),
             "corpus_version": corpus_version or chunk.corpus_version(), "n_chunks": len(ids),
             "shard_size": shard_size}
     _check_meta(directory, want)

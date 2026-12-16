@@ -1,8 +1,9 @@
-"""Tests for the Stage 4 scoring, prompt and run code. Models and the vector store are faked.
+"""Tests for the scoring, prompt and run code. Models and the vector store are faked.
 
 All text here is made up. Nothing reads real articles or calls a model.
 """
 
+import json
 import types
 
 import pytest
@@ -10,7 +11,7 @@ import pytest
 import src.rag
 from src import llm
 from src.evals import core
-from src.rag import metrics, pipeline, run
+from src.rag import embed, hybrid, metrics, pipeline, run, store
 
 SENTENCE = "Zed Quimby caught 7 passes for 80 yards in 1990."
 ROW = "1995 | 14 | 3"
@@ -225,11 +226,12 @@ def test_quota_stops_a_partial_run_without_a_result(monkeypatch, capsys):
         calls.append(claim)
         if len(calls) == 3:
             raise llm.DailyQuotaError("Quota gone.")
-        return {"predicted": "supported"}
+        return {"predicted": "supported", "cached": len(calls) == 1}
 
     monkeypatch.setattr(pipeline, "answer_claim", answer)
     assert run.answer_all(claims, [[]] * 4, "gemini") is None
-    assert "2 of 4 claims remain" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "2 of 4 claims remain" in out and "1 fresh model calls" in out
 
 
 def test_report_writes_files_and_one_leaderboard_row(monkeypatch, tmp_path, capsys):
@@ -262,3 +264,117 @@ def test_report_writes_files_and_one_leaderboard_row(monkeypatch, tmp_path, caps
 
     run.report("gemini", claims, replies)
     assert logged[1]["config_hash"] != row["config_hash"]  # the provider is part of the hash
+def fake_replies():
+    return [{"predicted": p, "cites": c, "cites_valid": ok, "reply": "r", "model": "fake-model",
+             "latency_s": 2.0, "input_tokens": t, "output_tokens": 10}
+            for p, c, ok, t in [("supported", ["1-0-0"], True, 900), ("supported", ["9-9-9"], False, 1200),
+                                ("not_found", [], True, 1000), ("unreadable", [], True, None)]]
+
+
+def test_report_writes_files_and_one_leaderboard_row(monkeypatch, tmp_path, capsys):
+    claims = [make_claim([], label=label) for label in ("supported", "contradicted", "not_found", "supported")]
+    replies, logged = fake_replies(), []
+    monkeypatch.setattr(run, "OUT", tmp_path)
+    monkeypatch.setattr(run.runs, "log_run", logged.append)
+    config = hybrid.arm_config("hybrid")
+
+    run.report("ollama", claims, replies, config, embed.MODEL_NAME)
+    predictions = core.read_csv(tmp_path / "predictions_hybrid_ollama.csv")
+    assert list(predictions[0]) == run.PREDICTION_COLUMNS
+    assert [r["cites"] for r in predictions] == ["1-0-0", "9-9-9", "", ""]
+    assert [r["cites_valid"] for r in predictions] == ["True", "False", "True", "True"]
+    metric_file = core.read_csv(tmp_path / "metrics_hybrid_ollama.csv")
+    assert list(metric_file[0]) == run.closed_book.METRIC_COLUMNS and metric_file[0]["group"] == "overall"
+
+    (row,) = logged
+    assert (row["stage"], row["provider"], row["model"], row["split"], row["n"]) == (
+        "05_retrieval", "ollama", "fake-model", "dev", 4)
+    assert row["tokens_total"] == 900 + 1200 + 1000 + 40 and row["latency_s_mean"] == 2.0
+    assert row["accuracy"] == 0.5  # the supported and not_found rows are right, the others are not
+    assert len(row["config_hash"]) == 12
+    assert "max_prompt_tokens=1200" in capsys.readouterr().out
+
+    other = "BAAI/bge-base-en-v1.5"
+    run.report("ollama", claims, replies, hybrid.arm_config("hybrid", other), other)
+    assert (tmp_path / "predictions_hybrid_ollama_BAAI__bge-base-en-v1.5.csv").exists()
+
+
+def test_config_hash_follows_every_retrieval_setting():
+    def name(provider="gemini", embed_model=embed.MODEL_NAME, **settings):
+        config = hybrid.arm_config(**{"arm": "hybrid", "embed_model": embed_model, **settings})
+        overall = ("x", "overall", "all", 4, 0.5, 0.5, *[0.5] * 6)
+        return run.leaderboard_row(provider, "m", overall, fake_replies(), [{}], config, embed_model)["config_hash"]
+
+    names = [name(), name(arm="dense"), name(arm="hybrid_page"), name(rrf_k=5), name(depth=20),
+             name(embed_model="x/other"), name(arm="bm25"), name(arm="bm25", embed_model="x/other"),
+             name(arm="hybrid_rerank", base="hybrid"), name(arm="hybrid_rerank", base="bm25"), name("ollama")]
+    assert len(set(names)) == len(names) and name() == names[0]
+
+
+@pytest.fixture
+def cli(monkeypatch, tmp_path):
+    """main() over made-up claims and a fake retriever. No model, store or real file is touched."""
+    claims = [{**make_claim([sentence_ref()]), "claim_id": "c1", "split": "dev"},
+              {**make_claim([], label="not_found", source="not_found"), "claim_id": "c2"}]
+    (tmp_path / "dev.jsonl").write_text("\n".join(map(json.dumps, claims)), encoding="utf-8")
+    (tmp_path / "evidence_text.jsonl").write_text(json.dumps(SIDECAR[core.sha(SENTENCE)]), encoding="utf-8")
+    calls = []
+
+    class FakeRetriever:
+        def run(self, arm, texts, **options):
+            calls.append((arm, texts, options))
+            return [{"ranked": ["9-0-0"], "dense": [], "bm25": [], "matched_page_ids": [9], "seconds": 0.5}
+                    for _ in texts]
+
+    collection = types.SimpleNamespace(count=lambda: 1)
+    monkeypatch.setattr(store, "vector_dir", lambda: tmp_path)
+    monkeypatch.setattr(store, "open_collection", lambda directory: collection)
+    monkeypatch.setattr(store, "get_chunks", lambda _, ids: [fake_chunk(9, 0, SENTENCE) for _ in ids])
+    monkeypatch.setattr(hybrid, "load_retriever", lambda model: FakeRetriever())
+    real_save = hybrid.save
+    monkeypatch.setattr(hybrid, "save", lambda *args: real_save(*args, root=tmp_path / "cache"))
+    for name, value in (("OUT", tmp_path / "out"), ("EVALS", tmp_path), ("PRIVATE", tmp_path)):
+        monkeypatch.setattr(run, name, value)
+    monkeypatch.setattr(pipeline, "answer_claim", lambda *args: pytest.fail("a model was asked"))
+    return types.SimpleNamespace(out=tmp_path / "out", calls=calls, monkeypatch=monkeypatch)
+
+
+def only(*argv):
+    run.main(["--split", "dev", "--retrieval-only", *argv])
+
+
+def test_retrieval_only_writes_each_arm_once_and_auto_picks_the_base(cli, capsys):
+    with pytest.raises(SystemExit, match="bm25, hybrid, hybrid_page"):
+        only("--retriever", "hybrid_rerank")
+    for arm in ("bm25", "hybrid", "hybrid_page", "hybrid"):  # the repeat replaces its own lines
+        only("--retriever", arm, "--embed-model", embed.MODEL_NAME)
+    assert all(isinstance(text, str) for _, texts, _ in cli.calls for text in texts)
+    saved = core.read_csv(cli.out / "retrieval_metrics.csv")
+    assert list(saved[0]) == run.ARM_METRIC_COLUMNS
+    overall = [r for r in saved if r["group"] == "overall"]
+    assert [r["arm"] for r in overall] == ["bm25", "hybrid_page", "hybrid"]
+    assert overall[0]["recall_5"] == "1.0" and overall[0]["latency_s_mean"] == "0.5"
+    (found,) = core.read_csv(cli.out / "hybrid_page_diagnostics.csv")
+    assert (found["detection_rate"], found["evidence_claims"], found["gold_page_share"]) == ("1.0", "1", "1.0")
+    assert core.read_csv(cli.out / "retrieval_hybrid.csv")[0]["top5_chunk_ids"] == "9-0-0"
+
+    only("--retriever", "hybrid_rerank")
+    assert cli.calls[-1][2] == {"base": "bm25"}  # all three tie, so the first candidate wins
+    assert "rerank base: bm25" in capsys.readouterr().out
+
+
+def test_other_embed_model_gets_its_own_files(cli):
+    only("--retriever", "dense")
+    only("--retriever", "dense", "--embed-model", "x/other")
+    only("--retriever", "bm25", "--embed-model", "x/other")
+    assert sorted(p.name for p in cli.out.glob("retrieval_*.csv")) == [
+        "retrieval_bm25.csv", "retrieval_dense.csv", "retrieval_dense_x__other.csv", "retrieval_metrics.csv"]
+    saved = core.read_csv(cli.out / "retrieval_metrics.csv")
+    assert {(r["arm"], r["embed_model"]) for r in saved} == {
+        ("dense", embed.MODEL_NAME), ("dense", "x/other"), ("bm25", embed.MODEL_NAME)}
+
+
+def test_a_provider_is_needed_unless_retrieval_only(cli):
+    with pytest.raises(SystemExit) as error:
+        run.main(["--split", "dev"])
+    assert error.value.code == 2 and not cli.calls

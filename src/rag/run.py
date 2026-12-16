@@ -1,10 +1,11 @@
-"""Command line for the Stage 4 baseline RAG run, on the dev claims only.
+"""Command line for the retrieval arms and the RAG run on top of them, on the dev claims only.
 
-    python -m src.rag.run --split dev --provider <gemini|ollama>
+    python -m src.rag.run --split dev --retriever <arm> --retrieval-only
+    python -m src.rag.run --split dev --retriever <arm> --provider <gemini|ollama>
 
-Needs the vector store built first (scripts/embed_corpus.py). Model answers are cached, so an
-interrupted run resumes. Files go to runs/04_baseline_rag/artifacts/ and one row per provider
-goes to the leaderboard.
+Needs the vector store built first (scripts/embed_corpus.py). Model answers and reranker scores are
+cached, so an interrupted run resumes. Files go to runs/05_retrieval/artifacts/ and a run with a
+provider adds one leaderboard row. A non-default --embed-model adds its name to the file names.
 """
 
 import argparse
@@ -15,12 +16,17 @@ from src.evals import core, run as closed_book
 from src.evals.core import EVALS, LABELS, PRIVATE, ROOT
 from src.rag import metrics, pipeline
 
-ARTIFACTS = ROOT / "runs" / "04_baseline_rag" / "artifacts"
-STAGE = "04_baseline_rag"
+ARTIFACTS = ROOT / "runs" / "04_baseline_rag" / "artifacts"  # notebooks 00 and 04 read Stage 4 results here
+OUT = ROOT / "runs" / "05_retrieval" / "artifacts"
+STAGE = "05_retrieval"
 PAGES = ROOT / "data" / "raw" / "wikipedia" / "pages"
+RETRIEVERS = ["dense", "bm25", "hybrid", "hybrid_page", "hybrid_rerank"]
+BASE_CANDIDATES = ["bm25", "hybrid", "hybrid_page"]
+PAGE_EMBED_MODEL = "BAAI/bge-base-en-v1.5"  # D16: the default pipeline; its vectors are searched from the shards
 RETRIEVAL_COLUMNS = ["claim_id", "source_type", "gold_kind", "eligible", "rank_of_first_hit",
                      "hit_at_1", "hit_at_5", "hit_at_20", "top5_chunk_ids"]
 RETRIEVAL_METRIC_COLUMNS = ["group", "value", "n_eligible", "recall_1", "recall_5", "recall_20", "mrr"]
+ARM_METRIC_COLUMNS = ["arm", "embed_model", "base", *RETRIEVAL_METRIC_COLUMNS, "latency_s_mean"]
 PREDICTION_COLUMNS = [*closed_book.PREDICTION_COLUMNS, "cites", "cites_valid", "input_tokens"]
 
 
@@ -84,21 +90,81 @@ def print_retrieval(rows, missing):
               f"recall@5={found['recall_5']:.3f} recall@20={found['recall_20']:.3f} mrr={found['mrr']:.3f}")
 
 
+def file_name(stem, embed_model):
+    from src.rag import embed
+
+    extra = "" if embed_model == embed.MODEL_NAME else f"_{embed.model_slug(embed_model)}"
+    return f"{stem}{extra}.csv"
+
+
+def save_retrieval_metrics(arm, embed_model, base, rows, latency):
+    """Put this arm's groups into the combined metrics file, replacing its earlier lines."""
+    path = OUT / "retrieval_metrics.csv"
+    kept = [[r[c] for c in ARM_METRIC_COLUMNS] for r in (core.read_csv(path) if path.exists() else [])
+            if (r["arm"], r["embed_model"]) != (arm, embed_model)]
+    mine = [(arm, embed_model, base, *row, round(latency, 4)) for row in retrieval_metric_rows(rows)]
+    core.write_csv(path, ARM_METRIC_COLUMNS, kept + mine)
+
+
+def pick_base(embed_model):
+    """The candidate arm with the best saved recall@5, ties broken by MRR."""
+    from src.rag import embed
+
+    path = OUT / "retrieval_metrics.csv"
+    saved = {(r["arm"], r["embed_model"]): (float(r["recall_5"]), float(r["mrr"]))
+             for r in (core.read_csv(path) if path.exists() else []) if r["group"] == "overall"}
+    keys = {arm: (arm, embed.MODEL_NAME if arm == "bm25" else embed_model) for arm in BASE_CANDIDATES}
+    missing = [arm for arm, key in keys.items() if key not in saved]
+    if missing:
+        raise SystemExit(f"--rerank-base auto needs saved metrics for {', '.join(missing)}. Run them with "
+                         f"--retrieval-only --embed-model {embed_model} first, or name a --rerank-base.")
+    return max(keys, key=lambda arm: saved[keys[arm]])
+
+
+def page_diagnostics(claims, records):
+    """How often the title matcher found a page, and how often one of its pages holds the gold evidence.
+
+    Gold pages are only known for claims with sentence or table row evidence.
+    """
+    found = [set(r["matched_page_ids"]) for r in records]
+    gold = [{ref["page_id"] for ref in c["gold_evidence"] if ref["type"] in ("sentence", "page_row")}
+            for c in claims]
+    scored = [(pages, wanted) for pages, wanted in zip(found, gold) if wanted]
+    detected = [(pages, wanted) for pages, wanted in scored if pages]
+    hits = sum(bool(pages & wanted) for pages, wanted in detected)
+    return {"claims": len(claims), "detected": sum(map(bool, found)),
+            "detection_rate": round(sum(map(bool, found)) / len(claims), 4),
+            "multi_page": sum(len(pages) > 1 for pages in found), "evidence_claims": len(scored),
+            "evidence_detected": len(detected), "gold_page_detected": hits,
+            "gold_page_share": round(hits / len(detected), 4) if detected else ""}
+
+
+def search(retriever, arm, claims, base):
+    """One record per claim, from the claim text alone. Prints progress because reranking takes a while."""
+    options = {"base": base} if base else {}
+    records = []
+    for number, claim in enumerate(claims, start=1):
+        records += retriever.run(arm, [claim["text"]], **options)
+        if arm == "hybrid_rerank" and (number % 20 == 0 or number == len(claims)):
+            print(f"reranked {number}/{len(claims)} claims", flush=True)
+    return records
+
+
 # --- Answering --------------------------------------------------------------
 
-def leaderboard_row(provider, model, overall, replies, rows):
+def leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_model):
     """The one leaderboard row for a finished run. overall is the first line of metric_rows()."""
     config = llm.load_models()
     params = {"temperature": config["temperature"], "seed": config["seed"], "json_mode": False}
     if provider == "ollama":
         params["num_ctx"] = config.get("ollama_num_ctx")
-    from src.rag import chunk, embed  # imported here: embed loads heavy libraries
 
     return {
         "stage": STAGE, "provider": provider, "model": model, "split": "dev", "n": len(rows),
         "config_hash": runs.config_hash(
-            stage=STAGE, chunk_cfg_hash=chunk.chunk_cfg_hash(), embed_model=embed.MODEL_NAME,
-            k_retrieve=pipeline.RETRIEVE_K, k_prompt=pipeline.PROMPT_K, prompt_version=pipeline.PROMPT_VERSION,
+            stage=STAGE, retrieval=arm_config, embed_model=embed_model,
+            chunk_cfg_hash=arm_config["chunk_cfg_hash"], k_retrieve=pipeline.RETRIEVE_K,
+            k_prompt=pipeline.PROMPT_K, prompt_version=pipeline.PROMPT_VERSION,
             prompt_hash=closed_book.file_hash(pipeline.PROMPT), provider=provider, model=model, params=params,
             split="dev", split_file_hash=closed_book.file_hash(EVALS / "dev.jsonl"),
             parser_version=pipeline.PARSER_VERSION),
@@ -118,23 +184,26 @@ def answer_all(claims, retrieved, provider):
         print(f"{provider}: {error} {len(claims) - len(replies)} of {len(claims)} claims remain. "
               "No leaderboard row for a partial run. Finished answers are cached: run again to resume.")
         return None
+    finally:
+        print(f"{provider}: {sum(not r['cached'] for r in replies)} fresh model calls (not from cache)")
     return replies
 
 
-def report(provider, claims, replies):
+def report(provider, claims, replies, arm_config, embed_model):
     """Write the prediction and metric files, log the leaderboard row and print the headline numbers."""
     rows = [{**c, "gold": c["label"], "predicted": r["predicted"]} for c, r in zip(claims, replies)]
     model = replies[0]["model"]
-    core.write_csv(ARTIFACTS / f"predictions_{provider}.csv", PREDICTION_COLUMNS,
+    name = f"{arm_config['arm']}_{provider}"
+    core.write_csv(OUT / file_name(f"predictions_{name}", embed_model), PREDICTION_COLUMNS,
                    [(provider, model, r["claim_id"], r["gold"], r["predicted"], r["source_type"], r["mutation_type"],
                      r["fame_tier"], r["era"], r["claim_season"], a["reply"], ";".join(a["cites"]),
                      a["cites_valid"], a["input_tokens"]) for r, a in zip(rows, replies)])
     found = closed_book.metric_rows(provider, rows)
-    core.write_csv(ARTIFACTS / f"metrics_{provider}.csv", closed_book.METRIC_COLUMNS, found)
+    core.write_csv(OUT / file_name(f"metrics_{name}", embed_model), closed_book.METRIC_COLUMNS, found)
     overall = found[0]
-    runs.log_run(leaderboard_row(provider, model, overall, replies, rows))
+    runs.log_run(leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_model))
     prompt_tokens = [a["input_tokens"] for a in replies if a["input_tokens"] is not None]
-    print(f"rag {provider}: n={len(rows)} macro_f1={overall[5]:.3f} accuracy={overall[4]:.3f} "
+    print(f"rag {arm_config['arm']} {provider}: n={len(rows)} macro_f1={overall[5]:.3f} accuracy={overall[4]:.3f} "
           f"recall={dict(zip(LABELS, overall[6:9]))} precision={dict(zip(LABELS, overall[9:]))}")
     print(f"  unreadable={sum(r['predicted'] == 'unreadable' for r in rows)} "
           f"invalid_cites={sum(not a['cites_valid'] for a in replies)} "
@@ -143,12 +212,20 @@ def report(provider, claims, replies):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Baseline RAG fact-checking on the dev claims.")
+    parser = argparse.ArgumentParser(description="RAG fact-checking and retrieval arms on the dev claims.")
     parser.add_argument("--split", choices=["dev"], required=True)  # dev only: no other split can be asked for
-    parser.add_argument("--provider", choices=["gemini", "ollama"], required=True)
+    parser.add_argument("--provider", choices=["gemini", "ollama"])
+    parser.add_argument("--retriever", choices=RETRIEVERS, default="hybrid_page")
+    parser.add_argument("--retrieval-only", action="store_true", help="score retrieval and ask no model")
+    parser.add_argument("--embed-model",
+                        help=f"embedding model, default {PAGE_EMBED_MODEL} for hybrid_page "
+                             "and the one in src/rag/embed.py otherwise")
+    parser.add_argument("--rerank-base", choices=["auto", "dense", *BASE_CANDIDATES], default="auto")
     args = parser.parse_args(argv)
+    if not (args.provider or args.retrieval_only):
+        parser.error("--provider is required unless --retrieval-only is given")
 
-    from src.rag import embed, store  # imported here: they load heavy libraries
+    from src.rag import store  # imported here and below: these load heavy libraries
 
     directory = store.vector_dir()
     if not directory.exists():
@@ -160,18 +237,41 @@ def main(argv=None):
     if not claims:
         raise SystemExit("No dev claims found. Build the claim set first.")
 
-    retrieved = pipeline.retrieve(claims, embed.load_model(), collection)
-    if len(retrieved) != len(claims):
-        raise SystemExit(f"The store returned results for {len(retrieved)} of {len(claims)} claims.")
+    from src.rag import embed, hybrid
+
+    arm = args.retriever
+    # BM25 uses no embeddings, so it has one set of results whatever --embed-model says.
+    chosen = PAGE_EMBED_MODEL if arm == "hybrid_page" else embed.MODEL_NAME
+    embed_model = embed.MODEL_NAME if arm == "bm25" else args.embed_model or chosen
+    base = None
+    if arm == "hybrid_rerank":
+        base = pick_base(embed_model) if args.rerank_base == "auto" else args.rerank_base
+        print(f"rerank base: {base}")
+    config = hybrid.arm_config(arm, embed_model, **({"base": base} if base else {}))
+
+    retriever = hybrid.load_retriever(embed_model)
+    records = search(retriever, arm, claims, base)
+    hybrid.save(config, [c["claim_id"] for c in claims], records)
+    retrieved = [store.get_chunks(collection, r["ranked"][:pipeline.RETRIEVE_K]) for r in records]
     sidecar = {r["sha256"]: r for r in core.read_jsonl(PRIVATE / "evidence_text.jsonl")}
     rows, missing = retrieval_rows(claims, retrieved, sidecar, load_pages(claims))
+    print(f"retriever {arm}, embed model {embed_model}")
     print_retrieval(rows, missing)
-    core.write_csv(ARTIFACTS / "retrieval.csv", RETRIEVAL_COLUMNS, [[r[c] for c in RETRIEVAL_COLUMNS] for r in rows])
-    core.write_csv(ARTIFACTS / "retrieval_metrics.csv", RETRIEVAL_METRIC_COLUMNS, retrieval_metric_rows(rows))
+    latency = sum(r["seconds"] for r in records) / len(records)
+    print(f"  mean retrieval seconds per claim: {latency:.3f}")
+    core.write_csv(OUT / file_name(f"retrieval_{arm}", embed_model), RETRIEVAL_COLUMNS,
+                   [[r[c] for c in RETRIEVAL_COLUMNS] for r in rows])
+    save_retrieval_metrics(arm, embed_model, base or "", rows, latency)
+    if arm == "hybrid_page":
+        found = page_diagnostics(claims, records)
+        core.write_csv(OUT / file_name("hybrid_page_diagnostics", embed_model), list(found), [list(found.values())])
+        print(f"  title matcher: {found}")
+    if args.retrieval_only:
+        return
 
     replies = answer_all(claims, retrieved, args.provider)
     if replies:
-        report(args.provider, claims, replies)
+        report(args.provider, claims, replies, config, embed_model)
 
 
 if __name__ == "__main__":

@@ -66,4 +66,4 @@ def answer_claim(claim, retrieved, provider):
     return {"predicted": closed_book.parse_verdict(reply["text"]) or "unreadable",
             "cites": cites, "cites_valid": all(i in shown_ids for i in cites),
             "reply": reply["text"], "model": reply["model"], "latency_s": reply["latency_s"],
-            "input_tokens": reply["input_tokens"], "output_tokens": reply["output_tokens"]}
+            "input_tokens": reply["input_tokens"], "output_tokens": reply["output_tokens"], "cached": reply["cached"]}

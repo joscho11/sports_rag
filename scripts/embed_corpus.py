@@ -2,6 +2,7 @@
 
     .venv/Scripts/python scripts/embed_corpus.py                 # the real run (hours on a CPU, resumable)
     .venv/Scripts/python scripts/embed_corpus.py --limit-pages 20  # small test run, never touches the real cache
+    .venv/Scripts/python scripts/embed_corpus.py --model BAAI/bge-base-en-v1.5 --no-store  # shards only
 
 If the run stops, start it again: finished shards are skipped. A --limit-pages run writes only to
 %TEMP%/cowork_OS/sports_rag/embed_smoke, and clears it first.
@@ -33,7 +34,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--limit-pages", type=int, help="use only the first N pages (test run, separate cache)")
     parser.add_argument("--shard-size", type=int, default=2048, help="chunks per saved shard")
+    parser.add_argument("--model", default=embed.MODEL_NAME, help="embedding model")
+    parser.add_argument("--no-store", action="store_true", help="save shards only, do not load them into Chroma")
     args = parser.parse_args()
+    if args.model != embed.MODEL_NAME and not args.no_store:
+        parser.error("the vector store belongs to the default model: pass --no-store with another --model")
     if args.limit_pages is not None and args.limit_pages < 1:
         parser.error("--limit-pages must be at least 1")
 
@@ -42,8 +47,8 @@ def main():
         shutil.rmtree(smoke, ignore_errors=True)
         emb_dir, vec_dir = smoke / "embeddings", smoke / "vector"
     else:
-        emb_dir, vec_dir = embed.embedding_dir(), store.vector_dir()
-    log(f"chunker {chunk.chunk_cfg_hash()}  embeddings {emb_dir}  vectors {vec_dir}")
+        emb_dir, vec_dir = embed.embedding_dir(args.model), store.vector_dir()
+    log(f"chunker {chunk.chunk_cfg_hash()}  embeddings {emb_dir}  vectors {'not built' if args.no_store else vec_dir}")
 
     t0 = time.perf_counter()
     pages = chunk.load_pages()[:args.limit_pages]
@@ -56,17 +61,20 @@ def main():
 
     t0 = time.perf_counter()
     log("loading model ...")
-    encoder = embed.Encoder(embed.load_model())
+    encoder = embed.Encoder(embed.load_model(args.model))
     log(f"model ready in {time.perf_counter() - t0:.0f}s")
-    stats = embed.embed_corpus(chunks, encoder, shard_size=args.shard_size, log=log, directory=emb_dir)
-    store.build_store(chunks, embed.read_shards(emb_dir), directory=vec_dir, log=log)
+    stats = embed.embed_corpus(chunks, encoder, shard_size=args.shard_size, log=log, directory=emb_dir,
+                               model_name=args.model)
+    if not args.no_store:
+        store.build_store(chunks, embed.read_shards(emb_dir), directory=vec_dir, log=log)
 
     log("--- summary ---")
     log(f"chunks: {len(chunks)} from {len(pages)} pages")
     log(f"embedding: this run {stats['encode_seconds']}s ({stats['chunks_per_second']} chunks/s), "
         f"all runs {stats['encode_seconds_total']}s, truncated at {stats['max_seq_length']} tokens: "
         f"{stats['truncation_rate']}")
-    log(f"cache sizes: embeddings {megabytes(emb_dir):.0f} MB, vector store {megabytes(vec_dir):.0f} MB")
+    log(f"cache sizes: embeddings {megabytes(emb_dir):.0f} MB"
+        + ("" if args.no_store else f", vector store {megabytes(vec_dir):.0f} MB"))
     log(json.dumps(stats))
 
 

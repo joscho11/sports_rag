@@ -247,7 +247,7 @@ def test_settings_are_sent(post, json_mode):
     post.return_value = reply(OLLAMA_REPLY)
     llm.complete("q", "ollama", json_mode=json_mode)
     body = post.call_args.kwargs["json"]
-    assert body["options"] == {"temperature": 0, "seed": 20261209, "num_ctx": 8192}
+    assert body["options"] == {"temperature": 0, "seed": 20261209, "num_ctx": 8192, "num_predict": 1024}
     assert body.get("format") == ("json" if json_mode else None)
 
     post.return_value = reply(GEMINI_REPLY)

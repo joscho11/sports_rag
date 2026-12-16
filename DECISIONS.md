@@ -127,3 +127,34 @@
   chunks/s, one pass); caches in cache/ (git-ignored): embeddings 242 MiB, vector store 1,504 MiB, model files
   129 MiB; one config exists, nothing pruned. New dependencies pinned in requirements.txt: torch 2.15.0,
   sentence-transformers 6.3.0, chromadb 1.5.9, numpy 2.4.6.
+- D16 Stage 5 retrieval (2026-12-16), dev only; test.jsonl untouched; rag_v1.txt unchanged. Same 162,634 chunks
+  and top 20 retrieved / top 5 shown as D15. Arms: bm25 (bm25s), hybrid (reciprocal rank fusion, k=60, top 50 of
+  each list), hybrid_page (chunks of the page whose title the claim names go first), hybrid_rerank
+  (BAAI/bge-reranker-base over hybrid_page, the best of arms 1-3 by recall@5), then hybrid_page with
+  BAAI/bge-base-en-v1.5 in place of bge-small. Recall@1/5/20 and MRR on the 186 evidence claims; macro F1 on 320.
+  | arm                   | r@1  | r@5  | r@20 | MRR  | gemini F1 | llama F1 |
+  | dense (D15)           | .414 | .651 | .710 | .510 | .706      | .467     |
+  | bm25                  | .624 | .828 | .925 | .719 | .705      |          |
+  | hybrid                | .473 | .737 | .952 | .595 | .719      |          |
+  | hybrid_page           | .581 | .909 | .995 | .721 | .780      | .484     |
+  | hybrid_rerank         | .608 | .930 |1.000 | .740 | .792      | .463     |
+  | hybrid_page, bge-base | .618 | .941 | .995 | .762 | .796      | .543     |
+  Winner and new default: hybrid_page with bge-base (Gemini accuracy 0.831; against dense 52 claims fixed, 20
+  broken, sign test p=0.0002). Rule set before any number: highest Gemini macro F1, gaps under about 0.02 are
+  noise, then higher recall@5, then lower latency. Its 0.796 is within noise of hybrid_rerank (0.792) and
+  bge-small hybrid_page (0.780, 13 fixed, 8 broken), and it has the highest recall@5 at about 0.04 s per claim
+  against 12 s for the reranker. bge-base passed its 3-point recall@5 bar (.909 to .941) before Gemini was run.
+  Rejected: bm25 alone (no Gemini gain over dense; table rows recall@5 .35), hybrid (page rows pull it below
+  bm25), hybrid_rerank (12 s per claim, no gain beyond noise, lower llama score), bge-small (lower recall@5).
+  Not-found check: with the gold chunk in the top 5, Gemini said not_found on 2 of 175 claims (1.1%, bar 10%),
+  so no rag_v2 prompt. Not done: the optional 120/20 and 300/60 chunking sweep.
+  Caveats: the arm and embedding model were chosen on dev, so dev numbers are optimistic; bge-base was tried
+  only on hybrid_page; dev claims nearly always name the player, which flatters the page boost (detected on
+  320/320, gold page matched 186/186).
+  Cost: Gemini calls bm25 319, hybrid 295, hybrid_page 319, hybrid_rerank 318, bge-base 294 (paid tier for part
+  of it, after the free daily quota ran out); llama local. BM25 index 37.7 s to build, 111 MB. bge-base embedding
+  14,175 s (11.5 chunks/s), 502 MB, searched from the shards with numpy (no second Chroma store). Reranker about
+  12 s per claim. Pruned: the reranker model (1.1 GB, re-downloadable). Kept: the bge-small vector store and
+  shards (baseline, chunk text), both embedding models, bm25, rerank scores. Predictions files are not committed
+  (replies quote article text). Code change outside retrieval: Ollama requests cap num_predict at 1024 after one
+  llama answer looped past the 300 s timeout. New dependency: bm25s==0.3.17.

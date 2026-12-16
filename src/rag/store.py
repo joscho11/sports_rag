@@ -67,3 +67,11 @@ def query(collection, vectors, k):
     return [[{"chunk_id": cid, "text": text, "metadata": meta, "distance": dist}
              for cid, text, meta, dist in zip(*row)]
             for row in zip(found["ids"], found["documents"], found["metadatas"], found["distances"])]
+
+
+def get_chunks(collection, ids):
+    """The chunks with these ids, in this order, shaped like query() results (distance is None)."""
+    found = collection.get(ids=list(ids), include=["documents", "metadatas"])
+    by_id = {cid: {"chunk_id": cid, "text": text, "metadata": meta, "distance": None}
+             for cid, text, meta in zip(found["ids"], found["documents"], found["metadatas"])}
+    return [by_id[cid] for cid in ids]

@@ -127,6 +127,8 @@ def _ask_ollama(prompt, model, config, json_mode):
         # Ollama's default window is small and silently cuts a long prompt, so ask for more.
         # Kept out of _sampling() so the cache key, and every saved answer, stays valid.
         body["options"]["num_ctx"] = config["ollama_num_ctx"]
+    # At temperature 0 llama3.2:3b can repeat itself for tens of thousands of tokens and time out.
+    body["options"]["num_predict"] = 1024
     if json_mode:
         body["format"] = "json"
     try:

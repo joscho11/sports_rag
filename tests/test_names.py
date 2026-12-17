@@ -241,3 +241,13 @@ def test_v1_title_matcher_is_unchanged():
     assert old.match("In 2007 NFL play he was All-Pro") == []
     assert old.match("Smith scored") == []
     assert hybrid.MATCHER_VERSION == "1"
+
+
+def test_quoted_given_name_is_not_a_standalone_nickname_and_initials_skip_fuzzy():
+    pages = [{"page_id": 1, "title": "Randy Walker (punter)", "article_type": "player", "era": "1980-1999",
+              "position": "ST", "text": 'Position: Punter\nRandall "Randy" Walker is a punter.'},
+             {"page_id": 2, "title": "Tra Thomas", "article_type": "player", "era": "2000-2014",
+              "position": "OL", "text": "Position: Offensive tackle\nTra Thomas is a tackle."}]
+    matcher = names.NameMatcher(pages)
+    assert matcher.match("Randy Rasmusse caught a pass") == []
+    assert matcher.match("T. Thomas blocked well") == []

@@ -225,7 +225,7 @@ class NameMatcher:
         self.by_last = {}
         self.fuzzy_choices = {}  # first letter -> [normalized full names]
         self.fuzzy_pages = {}  # normalized full name -> page ids
-        single_words, last_names, nick_owners = set(), set(), {}
+        single_words, last_names, nick_owners, first_names = set(), set(), {}, set()
         for page in pages:
             pid = int(page["page_id"])
             for words, rule in alias_table(page).items():
@@ -240,6 +240,7 @@ class NameMatcher:
                 self.by_last.setdefault(last, []).append(pid)
                 last_names.add(last)
             base = name_words(page["title"])
+            first_names.add(base[0])
             for words in (base, without_suffix(base)):
                 full = " ".join(words)
                 if len(words) >= 2 and len(full) >= FUZZY_MIN_LENGTH:
@@ -257,7 +258,8 @@ class NameMatcher:
         franchise_words = {w for _, names in franchises()[0] for name in names for w in words_of(name)}
         self.nick1 = {w: next(iter(owners)) for w, owners in nick_owners.items()
                       if len(owners) == 1 and len(w) >= 3 and w not in COMMON_WORDS and w not in last_names
-                      and w not in single_words and w not in franchise_words and not w.isdigit()}
+                      and w not in single_words and w not in franchise_words and not w.isdigit()
+                      and w not in first_names}  # a quoted given name like "Randy" would match every Randy
         self.longest = max(map(len, self.exact), default=0)
         self.sizes = sorted({len(k) for k in self.exact}, reverse=True)
         self.team_words = self._team_words()
@@ -335,8 +337,8 @@ class NameMatcher:
         found = []
         for size in FUZZY_WINDOWS:
             for i in range(len(toks) - size + 1):
-                if not toks[i][1] or any(used[i:i + size]):
-                    continue
+                if not toks[i][1] or any(used[i:i + size]) or len(toks[i][0]) < 2:
+                    continue  # a one-letter first word is an initial, which fuzzy matching cannot tell apart
                 query = " ".join(t[0] for t in toks[i:i + size])
                 bucket = self.fuzzy_choices.get(query[:1])
                 if len(query) < FUZZY_MIN_LENGTH or not bucket:

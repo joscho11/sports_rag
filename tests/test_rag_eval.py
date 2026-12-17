@@ -11,7 +11,7 @@ import pytest
 import src.rag
 from src import llm
 from src.evals import core
-from src.rag import embed, hybrid, metrics, pipeline, run, store
+from src.rag import chunk, embed, hybrid, metrics, pipeline, run, store
 
 SENTENCE = "Zed Quimby caught 7 passes for 80 yards in 1990."
 ROW = "1995 | 14 | 3"
@@ -210,12 +210,15 @@ def test_missing_or_empty_store_is_refused(monkeypatch, tmp_path):
     collection = types.SimpleNamespace(count=lambda: 0)
     fake_store = types.SimpleNamespace(vector_dir=lambda: tmp_path / "nowhere", open_collection=lambda d: collection)
     monkeypatch.setattr(src.rag, "store", fake_store, raising=False)
-    monkeypatch.setattr(src.rag, "embed", types.SimpleNamespace(), raising=False)
-    with pytest.raises(SystemExit, match="does not exist yet"):
-        run.main(["--split", "dev", "--provider", "gemini"])
+    monkeypatch.setattr(src.rag, "embed", types.SimpleNamespace(MODEL_NAME="default-model"), raising=False)
+    for argv in (["--split", "dev", "--provider", "gemini", "--retriever", "dense"],
+                 ["--split", "dev", "--provider", "gemini", "--retriever", "hybrid_page",
+                  "--embed-model", "default-model"]):
+        with pytest.raises(SystemExit, match="does not exist yet"):
+            run.main(argv)
     (tmp_path / "nowhere").mkdir()
     with pytest.raises(SystemExit, match="empty"):
-        run.main(["--split", "dev", "--provider", "gemini"])
+        run.main(["--split", "dev", "--provider", "gemini", "--retriever", "dense"])
 
 
 def test_quota_stops_a_partial_run_without_a_result(monkeypatch, capsys):
@@ -331,14 +334,20 @@ def cli(monkeypatch, tmp_path):
     collection = types.SimpleNamespace(count=lambda: 1)
     monkeypatch.setattr(store, "vector_dir", lambda: tmp_path)
     monkeypatch.setattr(store, "open_collection", lambda directory: collection)
-    monkeypatch.setattr(store, "get_chunks", lambda _, ids: [fake_chunk(9, 0, SENTENCE) for _ in ids])
-    monkeypatch.setattr(hybrid, "load_retriever", lambda model: FakeRetriever())
+    monkeypatch.setattr(store, "get_chunks", lambda *_: pytest.fail("the Chroma collection was read"))
+    monkeypatch.setattr(chunk, "load_pages", lambda: [])
+    monkeypatch.setattr(chunk, "chunk_lookup", lambda pages: {"9-0-0": fake_chunk(9, 0, SENTENCE)}, raising=False)
+    monkeypatch.setattr(chunk, "corpus_name", lambda: "v1", raising=False)
+    loaded = []
+    monkeypatch.setattr(hybrid, "load_retriever",
+                        lambda model, matcher="names", corpus=None: loaded.append((model, matcher)) or FakeRetriever())
     real_save = hybrid.save
     monkeypatch.setattr(hybrid, "save", lambda *args: real_save(*args, root=tmp_path / "cache"))
+    monkeypatch.setattr(run, "CACHE", tmp_path / "cache")
     for name, value in (("OUT", tmp_path / "out"), ("EVALS", tmp_path), ("PRIVATE", tmp_path)):
         monkeypatch.setattr(run, name, value)
     monkeypatch.setattr(pipeline, "answer_claim", lambda *args: pytest.fail("a model was asked"))
-    return types.SimpleNamespace(out=tmp_path / "out", calls=calls, monkeypatch=monkeypatch)
+    return types.SimpleNamespace(out=tmp_path / "out", calls=calls, loaded=loaded, monkeypatch=monkeypatch)
 
 
 def only(*argv):
@@ -380,3 +389,44 @@ def test_a_provider_is_needed_unless_retrieval_only(cli):
     with pytest.raises(SystemExit) as error:
         run.main(["--split", "dev"])
     assert error.value.code == 2 and not cli.calls
+
+
+def test_split_choices_never_include_test():
+    assert "test" not in run.SPLITS
+    with pytest.raises(SystemExit) as error:
+        run.main(["--split", "test", "--retrieval-only"])
+    assert error.value.code == 2
+
+
+def test_hybrid_page_default_never_opens_chroma(cli):
+    cli.monkeypatch.setattr(store, "open_collection", lambda directory: pytest.fail("Chroma was opened"))
+    only("--retriever", "hybrid_page")
+    assert cli.loaded[-1] == (run.PAGE_EMBED_MODEL, "v1")
+
+
+def test_script_holdout_and_v2_files_are_separate(cli):
+    cli.monkeypatch.setattr(chunk, "corpus_name", lambda: "v2")
+    (cli.out.parent / "script_holdout.jsonl").write_text(
+        (cli.out.parent / "dev.jsonl").read_text(encoding="utf-8"), encoding="utf-8")
+    only("--retriever", "hybrid_page", "--matcher", "names")
+    run.main(["--split", "script_holdout", "--retrieval-only", "--retriever", "hybrid_page", "--matcher", "names"])
+    names = sorted(p.name for p in cli.out.iterdir())
+    assert "retrieval_hybrid_page_bge-base-en-v1.5_names_v2.csv".replace("bge-base-en-v1.5", "BAAI__bge-base-en-v1.5") in names
+    assert any(n.endswith("_names_v2_script_holdout.csv") for n in names)
+    assert "retrieval_metrics_script_holdout.csv" in names
+    assert cli.loaded[-1][1] == "names"
+    (folder,) = (cli.out.parent / "cache").iterdir()
+    assert sorted(p.name for p in folder.iterdir()) == ["config.json", "dev.json", "script_holdout.json"]
+    saved = core.read_csv(cli.out / "retrieval_metrics.csv")
+    assert {r["arm"] for r in saved} == {"hybrid_page_names_v2"}
+
+
+def test_leaderboard_row_takes_split_and_v2_suffix(monkeypatch):
+    monkeypatch.setattr(chunk, "corpus_name", lambda: "v2", raising=False)
+    other = run.PAGE_EMBED_MODEL
+    config = hybrid.arm_config("hybrid_page", other)
+    overall = ("x", "overall", "all", 4, 0.5, 0.5, *[0.5] * 6)
+    row = run.leaderboard_row("gemini", "m", overall, fake_replies(), [{}], config, other, "script_holdout", "names")
+    assert (row["arm"], row["split"]) == ("hybrid_page_bge-base_v2", "script_holdout")
+    base = run.leaderboard_row("gemini", "m", overall, fake_replies(), [{}], config, other)
+    assert base["config_hash"] != row["config_hash"] and base["split"] == "dev"

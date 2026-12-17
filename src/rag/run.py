@@ -2,10 +2,13 @@
 
     python -m src.rag.run --split dev --retriever <arm> --retrieval-only
     python -m src.rag.run --split dev --retriever <arm> --provider <gemini|ollama>
+    python -m src.rag.run --split script_holdout --retriever hybrid_page --matcher names --retrieval-only
 
-Needs the vector store built first (scripts/embed_corpus.py). Model answers and reranker scores are
-cached, so an interrupted run resumes. Files go to runs/05_retrieval/artifacts/ and a run with a
-provider adds one leaderboard row. A non-default --embed-model adds its name to the file names.
+Needs the embeddings built first (scripts/embed_corpus.py); the default model also needs its Chroma store.
+Model answers and reranker scores are cached, so an interrupted run resumes. Files go to
+runs/05_retrieval/artifacts/ and a run with a provider adds one leaderboard row. A non-default
+--embed-model, the names matcher, a v2 corpus and a split other than dev each add a suffix to the file
+names, so no run overwrites another. The test split cannot be asked for.
 """
 
 import argparse
@@ -16,13 +19,18 @@ from src.evals import core, run as closed_book
 from src.evals.core import EVALS, LABELS, PRIVATE, ROOT
 from src.rag import metrics, pipeline
 
+SPLITS = ["dev", "script_holdout"]  # test is not an option, so no run can touch it
+MATCHERS = ["names", "v1"]
+
 ARTIFACTS = ROOT / "runs" / "04_baseline_rag" / "artifacts"  # notebooks 00 and 04 read Stage 4 results here
 OUT = ROOT / "runs" / "05_retrieval" / "artifacts"
 STAGE = "05_retrieval"
 PAGES = ROOT / "data" / "raw" / "wikipedia" / "pages"
+CACHE = ROOT / "cache" / "retrieval"
 RETRIEVERS = ["dense", "bm25", "hybrid", "hybrid_page", "hybrid_rerank"]
 BASE_CANDIDATES = ["bm25", "hybrid", "hybrid_page"]
 PAGE_EMBED_MODEL = "BAAI/bge-base-en-v1.5"  # D16: the default pipeline; its vectors are searched from the shards
+MATCHER_ARMS = ("hybrid_page", "hybrid_rerank")  # the only arms whose ranking depends on the page-name matcher
 RETRIEVAL_COLUMNS = ["claim_id", "source_type", "gold_kind", "eligible", "rank_of_first_hit",
                      "hit_at_1", "hit_at_5", "hit_at_20", "top5_chunk_ids"]
 RETRIEVAL_METRIC_COLUMNS = ["group", "value", "n_eligible", "recall_1", "recall_5", "recall_20", "mrr"]
@@ -90,30 +98,49 @@ def print_retrieval(rows, missing):
               f"recall@5={found['recall_5']:.3f} recall@20={found['recall_20']:.3f} mrr={found['mrr']:.3f}")
 
 
-def file_name(stem, embed_model):
+def corpus_name():
+    """"v1" for the first corpus, otherwise the manifest's corpus_name (for example "v2")."""
+    from src.rag import chunk
+
+    found = getattr(chunk, "corpus_name", None)
+    found = found() if callable(found) else found
+    return found or chunk.manifest().get("corpus_name") or "v1"
+
+
+def corpus_suffix(corpus):
+    return "" if corpus in (None, "", "v1") else f"_{corpus}"
+
+
+def variant_suffix(matcher, corpus):
+    """What separates a run's files from the v1-matcher, v1-corpus run: "_names" and "_<corpus>"."""
+    return ("_names" if matcher != "v1" else "") + corpus_suffix(corpus)
+
+
+def file_name(stem, embed_model, split="dev", variant=""):
     from src.rag import embed
 
     extra = "" if embed_model == embed.MODEL_NAME else f"_{embed.model_slug(embed_model)}"
-    return f"{stem}{extra}.csv"
+    return f"{stem}{extra}{variant}{'' if split == 'dev' else '_' + split}.csv"
 
 
-def save_retrieval_metrics(arm, embed_model, base, rows, latency):
+def save_retrieval_metrics(arm, embed_model, base, rows, latency, split="dev"):
     """Put this arm's groups into the combined metrics file, replacing its earlier lines."""
-    path = OUT / "retrieval_metrics.csv"
+    path = OUT / ("retrieval_metrics.csv" if split == "dev" else f"retrieval_metrics_{split}.csv")
     kept = [[r[c] for c in ARM_METRIC_COLUMNS] for r in (core.read_csv(path) if path.exists() else [])
             if (r["arm"], r["embed_model"]) != (arm, embed_model)]
     mine = [(arm, embed_model, base, *row, round(latency, 4)) for row in retrieval_metric_rows(rows)]
     core.write_csv(path, ARM_METRIC_COLUMNS, kept + mine)
 
 
-def pick_base(embed_model):
+def pick_base(embed_model, split="dev", matcher="v1", corpus="v1"):
     """The candidate arm with the best saved recall@5, ties broken by MRR."""
     from src.rag import embed
 
-    path = OUT / "retrieval_metrics.csv"
+    path = OUT / ("retrieval_metrics.csv" if split == "dev" else f"retrieval_metrics_{split}.csv")
     saved = {(r["arm"], r["embed_model"]): (float(r["recall_5"]), float(r["mrr"]))
              for r in (core.read_csv(path) if path.exists() else []) if r["group"] == "overall"}
-    keys = {arm: (arm, embed.MODEL_NAME if arm == "bm25" else embed_model) for arm in BASE_CANDIDATES}
+    keys = {arm: (arm + variant_suffix(matcher if uses_matcher(arm) else "v1", corpus),
+                  embed.MODEL_NAME if arm == "bm25" else embed_model) for arm in BASE_CANDIDATES}
     missing = [arm for arm, key in keys.items() if key not in saved]
     if missing:
         raise SystemExit(f"--rerank-base auto needs saved metrics for {', '.join(missing)}. Run them with "
@@ -152,7 +179,7 @@ def search(retriever, arm, claims, base):
 
 # --- Answering --------------------------------------------------------------
 
-def leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_model):
+def leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_model, split="dev", matcher="v1"):
     """The one leaderboard row for a finished run. overall is the first line of metric_rows()."""
     config = llm.load_models()
     params = {"temperature": config["temperature"], "seed": config["seed"], "json_mode": False}
@@ -164,16 +191,20 @@ def leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_m
     arm = arm_config["arm"]
     if arm != "bm25" and embed_model != embed.MODEL_NAME:
         arm += "_" + embed_model.split("/")[-1].removesuffix("-en-v1.5")  # keeps bge-small and bge-base rows apart
+    corpus = corpus_name()
+    arm += corpus_suffix(corpus)
+    # the matcher joins the hash only when it is not the original one, so every earlier row keeps its hash
+    matcher_part = {"matcher": matcher, "corpus": corpus} if matcher != "v1" or corpus != "v1" else {}
 
     return {
-        "stage": STAGE, "arm": arm, "provider": provider, "model": model, "split": "dev", "n": len(rows),
+        "stage": STAGE, "arm": arm, "provider": provider, "model": model, "split": split, "n": len(rows),
         "config_hash": runs.config_hash(
             stage=STAGE, retrieval=arm_config, embed_model=embed_model,
             chunk_cfg_hash=arm_config["chunk_cfg_hash"], k_retrieve=pipeline.RETRIEVE_K,
             k_prompt=pipeline.PROMPT_K, prompt_version=pipeline.PROMPT_VERSION,
             prompt_hash=closed_book.file_hash(pipeline.PROMPT), provider=provider, model=model, params=params,
-            split="dev", split_file_hash=closed_book.file_hash(EVALS / "dev.jsonl"),
-            parser_version=pipeline.PARSER_VERSION),
+            split=split, split_file_hash=closed_book.file_hash(EVALS / f"{split}.jsonl"),
+            parser_version=pipeline.PARSER_VERSION, **matcher_part),
         **closed_book.leaderboard_scores(overall),
         "latency_s_mean": round(sum(r["latency_s"] for r in replies) / len(replies), 3),
         "tokens_total": sum((r["input_tokens"] or 0) + (r["output_tokens"] or 0) for r in replies),
@@ -195,19 +226,20 @@ def answer_all(claims, retrieved, provider):
     return replies
 
 
-def report(provider, claims, replies, arm_config, embed_model):
+def report(provider, claims, replies, arm_config, embed_model, split="dev", matcher="v1"):
     """Write the prediction and metric files, log the leaderboard row and print the headline numbers."""
     rows = [{**c, "gold": c["label"], "predicted": r["predicted"]} for c, r in zip(claims, replies)]
     model = replies[0]["model"]
     name = f"{arm_config['arm']}_{provider}"
-    core.write_csv(OUT / file_name(f"predictions_{name}", embed_model), PREDICTION_COLUMNS,
+    variant = variant_suffix(matcher if uses_matcher(arm_config["arm"], arm_config) else "v1", corpus_name())
+    core.write_csv(OUT / file_name(f"predictions_{name}", embed_model, split, variant), PREDICTION_COLUMNS,
                    [(provider, model, r["claim_id"], r["gold"], r["predicted"], r["source_type"], r["mutation_type"],
                      r["fame_tier"], r["era"], r["claim_season"], a["reply"], ";".join(a["cites"]),
                      a["cites_valid"], a["input_tokens"]) for r, a in zip(rows, replies)])
     found = closed_book.metric_rows(provider, rows)
-    core.write_csv(OUT / file_name(f"metrics_{name}", embed_model), closed_book.METRIC_COLUMNS, found)
+    core.write_csv(OUT / file_name(f"metrics_{name}", embed_model, split, variant), closed_book.METRIC_COLUMNS, found)
     overall = found[0]
-    runs.log_run(leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_model))
+    runs.log_run(leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_model, split, matcher))
     prompt_tokens = [a["input_tokens"] for a in replies if a["input_tokens"] is not None]
     print(f"rag {arm_config['arm']} {provider}: n={len(rows)} macro_f1={overall[5]:.3f} accuracy={overall[4]:.3f} "
           f"recall={dict(zip(LABELS, overall[6:9]))} precision={dict(zip(LABELS, overall[9:]))}")
@@ -217,9 +249,31 @@ def report(provider, claims, replies, arm_config, embed_model):
           f"max_prompt_tokens={max(prompt_tokens) if prompt_tokens else 'n/a'}")
 
 
+def save_records(config, claim_ids, records, split):
+    """hybrid.save for dev; other splits get their own <split>.json beside it so dev's file is never replaced."""
+    if split == "dev":
+        from src.rag import hybrid
+
+        return hybrid.save(config, claim_ids, records)
+    directory = CACHE / runs.config_hash(**config)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
+    path = directory / f"{split}.json"
+    path.write_text(json.dumps(dict(zip(claim_ids, records, strict=True))), encoding="utf-8")
+    return path
+
+
+def uses_matcher(arm, config=None, base=None):
+    """True if the arm's ranking depends on the page-name matcher."""
+    if arm == "hybrid_rerank":
+        base = base or ((config or {}).get("base") or {}).get("arm", "hybrid_page")
+        return base == "hybrid_page"
+    return arm == "hybrid_page"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="RAG fact-checking and retrieval arms on the dev claims.")
-    parser.add_argument("--split", choices=["dev"], required=True)  # dev only: no other split can be asked for
+    parser.add_argument("--split", choices=SPLITS, required=True)  # no test choice: that split cannot be asked for
     parser.add_argument("--provider", choices=["gemini", "ollama"])
     parser.add_argument("--retriever", choices=RETRIEVERS, default="hybrid_page")
     parser.add_argument("--retrieval-only", action="store_true", help="score retrieval and ask no model")
@@ -227,57 +281,65 @@ def main(argv=None):
                         help=f"embedding model, default {PAGE_EMBED_MODEL} for hybrid_page "
                              "and the one in src/rag/embed.py otherwise")
     parser.add_argument("--rerank-base", choices=["auto", "dense", *BASE_CANDIDATES], default="auto")
+    parser.add_argument("--matcher", choices=MATCHERS, default="v1",
+                        help="page-name matcher for hybrid_page; v1 reproduces the earlier dev results")
     args = parser.parse_args(argv)
     if not (args.provider or args.retrieval_only):
         parser.error("--provider is required unless --retrieval-only is given")
 
-    from src.rag import store  # imported here and below: these load heavy libraries
+    arm, split = args.retriever, args.split
+    from src.rag import chunk, embed, hybrid, store  # imported here: these load heavy libraries
 
-    directory = store.vector_dir()
-    if not directory.exists():
-        raise SystemExit(f"The vector store {directory} does not exist yet. Run scripts/embed_corpus.py first.")
-    collection = store.open_collection(directory)
-    if collection.count() == 0:
-        raise SystemExit("The vector store is empty. Run scripts/embed_corpus.py first.")
-    claims = [c for c in core.read_jsonl(EVALS / f"{args.split}.jsonl") if c["label"] in LABELS]
-    if not claims:
-        raise SystemExit("No dev claims found. Build the claim set first.")
-
-    from src.rag import embed, hybrid
-
-    arm = args.retriever
     # BM25 uses no embeddings, so it has one set of results whatever --embed-model says.
     chosen = PAGE_EMBED_MODEL if arm == "hybrid_page" else embed.MODEL_NAME
     embed_model = embed.MODEL_NAME if arm == "bm25" else args.embed_model or chosen
+    if arm != "bm25" and embed_model == embed.MODEL_NAME:  # only the default model's vectors live in Chroma
+        directory = store.vector_dir()
+        if not directory.exists():
+            raise SystemExit(f"The vector store {directory} does not exist yet. Run scripts/embed_corpus.py first.")
+        if store.open_collection(directory).count() == 0:
+            raise SystemExit("The vector store is empty. Run scripts/embed_corpus.py first.")
+    claims = [c for c in core.read_jsonl(EVALS / f"{split}.jsonl") if c["label"] in LABELS]
+    if not claims:
+        raise SystemExit(f"No {split} claims found. Build the claim set first.")
+
     base = None
+    matcher = args.matcher
+    corpus = corpus_name()
     if arm == "hybrid_rerank":
-        base = pick_base(embed_model) if args.rerank_base == "auto" else args.rerank_base
+        base = pick_base(embed_model, split, matcher, corpus) if args.rerank_base == "auto" else args.rerank_base
         print(f"rerank base: {base}")
+    if not uses_matcher(arm, base=base):
+        matcher = "v1"  # the other arms ignore the matcher, so their files carry no matcher suffix
+    variant = variant_suffix(matcher, corpus)
     config = hybrid.arm_config(arm, embed_model, **({"base": base} if base else {}))
 
-    retriever = hybrid.load_retriever(embed_model)
+    retriever = hybrid.load_retriever(embed_model, matcher=matcher)
     records = search(retriever, arm, claims, base)
-    hybrid.save(config, [c["claim_id"] for c in claims], records)
-    retrieved = [store.get_chunks(collection, r["ranked"][:pipeline.RETRIEVE_K]) for r in records]
+    ids = [c["claim_id"] for c in claims]
+    save_records(config, ids, records, split)
+    lookup = chunk.chunk_lookup(chunk.load_pages())
+    retrieved = [[lookup[cid] for cid in r["ranked"][:pipeline.RETRIEVE_K]] for r in records]
     sidecar = {r["sha256"]: r for r in core.read_jsonl(PRIVATE / "evidence_text.jsonl")}
     rows, missing = retrieval_rows(claims, retrieved, sidecar, load_pages(claims))
-    print(f"retriever {arm}, embed model {embed_model}")
+    print(f"retriever {arm}, embed model {embed_model}, matcher {matcher}, corpus {corpus}, split {split}")
     print_retrieval(rows, missing)
     latency = sum(r["seconds"] for r in records) / len(records)
     print(f"  mean retrieval seconds per claim: {latency:.3f}")
-    core.write_csv(OUT / file_name(f"retrieval_{arm}", embed_model), RETRIEVAL_COLUMNS,
+    core.write_csv(OUT / file_name(f"retrieval_{arm}", embed_model, split, variant), RETRIEVAL_COLUMNS,
                    [[r[c] for c in RETRIEVAL_COLUMNS] for r in rows])
-    save_retrieval_metrics(arm, embed_model, base or "", rows, latency)
+    save_retrieval_metrics(arm + variant, embed_model, base or "", rows, latency, split)
     if arm == "hybrid_page":
         found = page_diagnostics(claims, records)
-        core.write_csv(OUT / file_name("hybrid_page_diagnostics", embed_model), list(found), [list(found.values())])
+        core.write_csv(OUT / file_name("hybrid_page_diagnostics", embed_model, split, variant), list(found),
+                       [list(found.values())])
         print(f"  title matcher: {found}")
     if args.retrieval_only:
         return
 
     replies = answer_all(claims, retrieved, args.provider)
     if replies:
-        report(args.provider, claims, replies, config, embed_model)
+        report(args.provider, claims, replies, config, embed_model, split, matcher)
 
 
 if __name__ == "__main__":

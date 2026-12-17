@@ -75,3 +75,14 @@ def get_chunks(collection, ids):
     by_id = {cid: {"chunk_id": cid, "text": text, "metadata": meta, "distance": None}
              for cid, text, meta in zip(found["ids"], found["documents"], found["metadatas"])}
     return [by_id[cid] for cid in ids]
+
+
+def assert_matches_corpus(collection):
+    """Raise when the Chroma collection was not built from the current corpus (the chunk counts differ).
+
+    The Chroma store was built from the first corpus only, so a larger corpus needs the shard-based search.
+    """
+    have, want = collection.count(), chunk.chunk_count()
+    if have != want:
+        raise RuntimeError(f"the Chroma store holds {have} chunks but the current corpus has {want}. "
+                           "It was built from the v1 corpus: set SPORTS_RAG_CORPUS=v1 to use it.")

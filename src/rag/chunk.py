@@ -10,6 +10,7 @@ Chunk ids are "<page_id>-<section number>-<window number>", and the order is alw
 """
 
 import json
+import os
 import re
 from bisect import bisect_left
 from itertools import groupby
@@ -38,8 +39,15 @@ def chunk_cfg_hash():
 
 # --- Loading the corpus -----------------------------------------------------
 
+CORPUS_FILES = {"": "manifest.json", "v2": "manifest.json", "v1": "manifest_v1.json"}
+
+
 def manifest():
-    return json.loads((ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
+    """The manifest of the corpus named by env SPORTS_RAG_CORPUS: unset or "v2" is the live one, "v1" the first."""
+    name = os.environ.get("SPORTS_RAG_CORPUS", "")
+    if name not in CORPUS_FILES:
+        raise ValueError(f"SPORTS_RAG_CORPUS={name!r}, expected 'v1' or 'v2'")
+    return json.loads((ROOT / "data" / CORPUS_FILES[name]).read_text(encoding="utf-8"))
 
 
 def corpus_version():
@@ -134,3 +142,26 @@ def iter_chunks(pages):
     """Chunk every page, one page at a time, in page_id order."""
     for page in sorted(pages, key=lambda p: p["page_id"]):
         yield from chunk_page(page)
+
+
+def chunk_lookup(pages):
+    """{chunk_id: {"chunk_id", "text", "metadata", "distance"}} for every chunk, shaped like store.get_chunks.
+
+    The body is dropped and only the text kept, so 200k chunks stay near the size of the texts alone.
+    """
+    return {c["metadata"]["chunk_id"]: {"chunk_id": c["metadata"]["chunk_id"], "text": c["text"],
+                                        "metadata": c["metadata"], "distance": None}
+            for c in iter_chunks(pages)}
+
+
+def chunk_count(pages=None):
+    """How many chunks the corpus has. For the whole corpus the count is remembered per corpus version."""
+    if pages is not None:
+        return sum(1 for _ in iter_chunks(pages))
+    path = ROOT / "cache" / "chunk_count" / f"{chunk_cfg_hash()}__{corpus_version()[:12]}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))["n_chunks"]
+    count = chunk_count(load_pages())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"n_chunks": count}), encoding="utf-8")
+    return count

@@ -1,6 +1,6 @@
 """Keyword (BM25) search over the same chunk texts the embedding arm searches.
 
-The index is built once and kept in cache/bm25/<chunk_cfg_hash>/ together with the chunk ids in index order.
+The index is built once and kept in cache/bm25/<chunk_cfg_hash>__<corpus version>/ together with the chunk ids in index order.
 """
 
 import json
@@ -35,7 +35,15 @@ def tokenize(text):
 
 
 def index_dir():
-    return chunk.ROOT / "cache" / "bm25" / chunk.chunk_cfg_hash()
+    """The folder of this corpus's index. An index saved before corpus versions were part of the name is
+    used when its meta.json says it was made from this very corpus."""
+    legacy = chunk.ROOT / "cache" / "bm25" / chunk.chunk_cfg_hash()
+    current = legacy.parent / f"{legacy.name}__{chunk.corpus_version()[:12]}"
+    meta = legacy / "meta.json"
+    if (not current.exists() and meta.exists()
+            and json.loads(meta.read_text(encoding="utf-8")).get("corpus_version") == chunk.corpus_version()):
+        return legacy
+    return current
 
 
 class Index:
@@ -88,6 +96,7 @@ def load_or_build(pages=None, directory=None):
         ids = json.loads((directory / "ids.json").read_text(encoding="utf-8"))
         return Index(bm25s.BM25.load(directory, show_progress=False), ids)
     index = build(chunk.iter_chunks(pages or chunk.load_pages()))
+    directory.mkdir(parents=True, exist_ok=True)
     meta_path.unlink(missing_ok=True)  # written last, so a half-saved index is never loaded
     index.model.save(directory, show_progress=False)
     (directory / "ids.json").write_text(json.dumps(index.ids), encoding="utf-8")

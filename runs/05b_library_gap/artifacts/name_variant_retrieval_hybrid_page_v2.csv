@@ -1,0 +1,5 @@
+group,value,n_eligible,recall_1,recall_5,recall_20,mrr
+overall,all,180,0.3056,0.5056,0.7056,0.4087
+variant_type,last_name,60,0.2833,0.5333,0.7167,0.4124
+variant_type,misspelling,60,0.3,0.4833,0.6833,0.388
+variant_type,nickname_or_initial,60,0.3333,0.5,0.7167,0.4257

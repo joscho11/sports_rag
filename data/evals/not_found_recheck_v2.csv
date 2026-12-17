@@ -1,0 +1,5 @@
+split,claim_id,rule,page_id,page_in_v1,numbers
+train,c0e59c53eb257,stat_match,24903136,true,3;2004;3
+train,c9945ed019a63,stat_match,22186563,true,22;2009
+script_holdout,c073f6d43ac03,number_in_sentence,29254719,false,19;2026
+test,cebbf222b4491,stat_match,407613,true,2;8;2000

@@ -6,10 +6,10 @@ from src.rag import hybrid, names
 from tests.test_rag_retrieval import DOCS, FakeDense, toy_index
 
 
-def player(page_id, title, position, infobox, body="", group=None):
+def player(page_id, title, position, infobox, body="", group=None, fame=None):
     lines = [f"Position: {position}", "Career history", infobox, body or f"{title} is an American football player."]
     return {"page_id": page_id, "title": title, "article_type": "player", "position": group or position,
-            "text": "\n".join(lines)}
+            "fame_tier": fame, "text": "\n".join(lines)}
 
 
 PAGES = [
@@ -39,11 +39,12 @@ PAGES = [
     {"page_id": 22, "title": "Dallas Cowboys", "article_type": "franchise", "text": "x"},
 ]
 ACTIVE = {2, 3, 6}
+V1_IDS = {1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22}
 
 
 @pytest.fixture(scope="module")
 def matcher():
-    return names.NameMatcher(PAGES, active_ids=ACTIVE)
+    return names.NameMatcher(PAGES, active_ids=ACTIVE, v1_ids=V1_IDS)
 
 
 def rules(matcher, text):
@@ -84,14 +85,14 @@ def test_single_word_nickname_is_dropped_when_it_is_a_last_name_or_ordinary_word
 
 def test_suffix_variants_keep_the_father_apart(matcher):
     assert matcher.match("Marvin Harrison Jr. caught it") == [2]
-    assert matcher.match("Marvin Harrison caught it") == [1, 2]
-    assert rules(matcher, "Marvin Harrison caught it") == {1: "full_title", 2: "suffix_variant"}
+    assert rules(matcher, "Marvin Harrison caught it") == {1: "full_title"}  # same name, same fame: the v1 page wins
+    assert matcher.match("Marvin Harrison caught it in 2025") == [2]  # the season fits only the son
 
 
 def test_initials_and_ambiguous_full_name_keeps_both(matcher):
     assert matcher.match("J.P. Losman threw") == matcher.match("J. P. Losman threw") == [5]
     assert rules(matcher, "J.P. Losman threw") == {5: "initials"}
-    assert matcher.match("Josh Allen threw") == [3, 4]
+    assert matcher.match("Josh Allen threw") == [3]
     assert matcher.match("Josh Allen (quarterback) threw") == [3]
 
 
@@ -213,9 +214,9 @@ def test_hybrid_page_records_match_rules_for_the_names_matcher_only():
 
 
 def test_arm_config_records_the_matcher_version():
-    assert hybrid.arm_config("hybrid_page")["matcher_version"] == names.MATCHER_VERSION == "2"
+    assert hybrid.arm_config("hybrid_page")["matcher_version"] == names.MATCHER_VERSION == "3"
     assert hybrid.arm_config("hybrid_page", matcher="v1")["matcher_version"] == hybrid.MATCHER_VERSION == "1"
-    assert hybrid.arm_config("hybrid_rerank")["base"]["matcher_version"] == "2"
+    assert hybrid.arm_config("hybrid_rerank")["base"]["matcher_version"] == "3"
     assert hybrid.arm_config("hybrid_rerank", matcher="v1")["base"]["matcher_version"] == "1"
     assert hybrid.runs.config_hash(**hybrid.arm_config("hybrid_page")) != hybrid.runs.config_hash(
         **hybrid.arm_config("hybrid_page", matcher="v1"))
@@ -251,3 +252,50 @@ def test_quoted_given_name_is_not_a_standalone_nickname_and_initials_skip_fuzzy(
     matcher = names.NameMatcher(pages)
     assert matcher.match("Randy Rasmusse caught a pass") == []
     assert matcher.match("T. Thomas blocked well") == []
+
+
+def test_homonyms_resolve_by_context_then_fame_then_v1_then_none():
+    pages = [player(1, "Sam Lee (wide receiver)", "Wide receiver", "Dallas Cowboys (2010-2015)", group="WR", fame="low"),
+             player(2, "Sam Lee (linebacker)", "Linebacker", "Chicago Bears (2012-2016)", group="LB", fame="high"),
+             player(3, "Tim Poe (a)", "Kicker", "Miami Dolphins (2001-2003)", group="ST", fame="mid"),
+             player(4, "Tim Poe (b)", "Kicker", "Miami Dolphins (2001-2003)", group="ST", fame="mid")]
+    built = names.NameMatcher(pages, v1_ids={1})
+    assert built.match("Sam Lee caught it") == [2]  # fame
+    assert built.match("Wide receiver Sam Lee caught it") == [1]  # position beats fame
+    assert built.match("Sam Lee played for the Dallas Cowboys") == [1]  # team beats fame
+    assert built.match("Sam Lee played in 2010") == [1] and built.match("Sam Lee played in 2016") == [2]
+    assert built.match("Tim Poe kicked") == []  # a true tie
+    assert names.NameMatcher(pages, v1_ids={3}).match("Tim Poe kicked") == [3]  # the v1 page breaks it
+
+
+def test_fuzzy_treats_same_name_pages_as_one_group_for_the_margin():
+    pages = [player(1, "Justin Jefferson", "Wide receiver", "Minnesota Vikings (2020-present)", group="WR", fame="high"),
+             player(2, "Justin Jefferson", "Linebacker", "Seattle Seahawks (2024-present)", group="LB", fame="low"),
+             player(3, "Justin Jenkins", "Kicker", "Miami Dolphins (2001-2003)", group="ST")]
+    built = names.NameMatcher(pages)
+    assert rules(built, "Justin Jeffersen caught 9 passes") == {1: "fuzzy:93"}
+    assert built.match("Linebacker Justin Jeffersen had 4 sacks") == [2]
+
+
+def test_last_name_stoplist_blocks_common_words():
+    pages = [player(1, "John Hall", "Wide receiver", "Dallas Cowboys (2020-present)", group="WR"),
+             player(2, "Eli Rice", "Wide receiver", "Dallas Cowboys (2020-present)", group="WR")]
+    built = names.NameMatcher(pages, active_ids={1, 2})
+    assert built.match("He reached the Pro Football Hall of Fame in 2020") == []
+    assert built.match("Rice caught it in 2021") == []
+    assert built.match("John Hall caught it") == [1]  # a first name makes it a name
+    assert names.NameMatcher([player(3, "Al Cruz", "Kicker", "Miami Dolphins (2020-present)", group="ST")],
+                             active_ids={3}).match("Cruz kicked it") == [3]
+
+
+def test_team_only_detection_is_not_boosted_and_a_player_is():
+    pages = [{"page_id": 1, "title": "Sam Example", "article_type": "player", "position": "RB",
+              "text": "Position: Running back"},
+             {"page_id": 2, "title": "Dallas Cowboys", "article_type": "franchise", "text": "x"}]
+    retriever = hybrid.Retriever(FakeDense(), toy_index(), names.NameMatcher(pages))
+    plain = retriever.hybrid("The Dallas Cowboys won")
+    team = retriever.hybrid_page("The Dallas Cowboys won")
+    assert team["matched_page_ids"] == [2] and team["boosted_page_ids"] == []
+    assert team["ranked"] == plain["ranked"]
+    both = retriever.hybrid_page("Sam Example ran for the Dallas Cowboys")
+    assert both["matched_page_ids"] == [1, 2] and both["boosted_page_ids"] == [1]

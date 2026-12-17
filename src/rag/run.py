@@ -186,13 +186,15 @@ def leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_m
     if provider == "ollama":
         params["num_ctx"] = config.get("ollama_num_ctx")
 
-    from src.rag import embed
+    from src.rag import embed, names
 
     arm = arm_config["arm"]
     if arm != "bm25" and embed_model != embed.MODEL_NAME:
         arm += "_" + embed_model.split("/")[-1].removesuffix("-en-v1.5")  # keeps bge-small and bge-base rows apart
     corpus = corpus_name()
     arm += corpus_suffix(corpus)
+    if matcher != "v1":
+        arm += names.ARM_TAG  # the earlier names-matcher rows on this corpus have no tag
     # the matcher joins the hash only when it is not the original one, so every earlier row keeps its hash
     matcher_part = {"matcher": matcher, "corpus": corpus} if matcher != "v1" or corpus != "v1" else {}
 

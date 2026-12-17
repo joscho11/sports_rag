@@ -2,7 +2,9 @@
 
 Exact title aliases come first (longest phrase first, words are used once), then fuzzy full names, then a last
 name alone. A last name alone is only taken when it is unambiguous after every cue in the claim (team, position,
-season) has been applied: a wrong-page boost is worse than none. The thresholds are fixed, not tuned on any eval.
+season) has been applied: a wrong-page boost is worse than none. Pages that share a name (two Justin Jeffersons)
+are resolved to one page by context, then fame, then the v1 library, or to none. The thresholds are fixed, not
+tuned on any eval.
 """
 
 import functools
@@ -14,7 +16,8 @@ from src.corpus import wikipedia
 from src.corpus.manifest import SUFFIXES
 from src.rag import bm25
 
-MATCHER_VERSION = "2"  # bump when the matching rules or thresholds change
+MATCHER_VERSION = "3"  # bump when the matching rules or thresholds change
+ARM_TAG = "b"  # leaderboard arm suffix that separates this matcher from the version 2 one on the same corpus
 
 FUZZY_MIN_SCORE = 86
 FUZZY_MIN_LENGTH = 8
@@ -42,6 +45,13 @@ COMMON_WORDS = frozenset("""
     captain sir doctor mister school state college team game season week league super bowl pro all
     national american football player players coach coaches quarterback receiver running back
 """.split())
+
+# A bare last name that is also a football or English word names a player far less often than it names the word
+# ("Pro Football Hall of Fame" is not John Hall). The words above are already excluded; these are the rest.
+LAST_NAME_STOP = COMMON_WORDS | frozenset("""
+    hall fame field fields house rice strong draft combine conference division free short long sharp
+""".split())
+FAME_RANK = {"high": 3, "mid": 2, "low": 1}
 
 CUES = ("team", "pos", "season")
 
@@ -217,9 +227,12 @@ def build_profiles(pages):
 class NameMatcher:
     """Find the pages a claim names, by exact alias, fuzzy full name, or an unambiguous last name."""
 
-    def __init__(self, pages, active_ids=(), profiles=None):
+    def __init__(self, pages, active_ids=(), profiles=None, v1_ids=()):
         pages = list(pages)
         self.active = {int(p) for p in active_ids}
+        self.v1_ids = {int(p) for p in v1_ids}
+        self.player_ids = {int(p["page_id"]) for p in pages if is_player(p)}
+        self.fame = {int(p["page_id"]): FAME_RANK.get(p.get("fame_tier"), 0) for p in pages if is_player(p)}
         self.profiles = build_profiles(pages) if profiles is None else {int(k): v for k, v in profiles.items()}
         self.exact = {}  # words tuple -> {page id: rule}
         self.by_last = {}
@@ -334,6 +347,7 @@ class NameMatcher:
     # --- matching ---
 
     def _fuzzy(self, toks, used):
+        """[(score, window size, start, page ids, name)] best first. Pages that share a name are one candidate."""
         found = []
         for size in FUZZY_WINDOWS:
             for i in range(len(toks) - size + 1):
@@ -343,20 +357,45 @@ class NameMatcher:
                 bucket = self.fuzzy_choices.get(query[:1])
                 if len(query) < FUZZY_MIN_LENGTH or not bucket:
                     continue
-                scores = {}
+                groups = {}
                 for choice, score, _ in process.extract(query, bucket, scorer=fuzz.ratio,
                                                         score_cutoff=FUZZY_CANDIDATE_FLOOR, limit=12):
-                    for pid in self.fuzzy_pages[choice]:
-                        if score > scores.get(pid, (0, ""))[0]:
-                            scores[pid] = (score, choice)
-                ranked = sorted(scores.items(), key=lambda kv: (-kv[1][0], kv[0]))
-                if not ranked or ranked[0][1][0] < FUZZY_MIN_SCORE:
+                    key = " ".join(without_suffix(choice.split()))
+                    best, pids, name = groups.get(key, (0, set(), choice))
+                    groups[key] = (max(best, score), pids | self.fuzzy_pages[choice],
+                                   choice if score > best else name)
+                ranked = sorted(groups.values(), key=lambda g: (-g[0], min(g[1])))
+                if not ranked or ranked[0][0] < FUZZY_MIN_SCORE:
                     continue
-                if len(ranked) > 1 and ranked[0][1][0] - ranked[1][1][0] < FUZZY_MARGIN:
+                if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < FUZZY_MARGIN:
                     continue
-                found.append((ranked[0][1][0], size, i, ranked[0][0], ranked[0][1][1]))
+                found.append((ranked[0][0], size, i, tuple(sorted(ranked[0][1])), ranked[0][2]))
         found.sort(key=lambda f: (-f[0], -f[1], f[2]))
         return found
+
+    def _fits(self, pid, cue, values):
+        """True when the player's profile positively holds one of the claim's cue values."""
+        profile = self.profiles.get(pid) or {}
+        if cue == "team":
+            return bool(values & set(profile.get("teams") or ()))
+        if cue == "pos":
+            return profile.get("pos") in values
+        return bool(values & (profile.get("years") or set()))
+
+    def resolve_homonyms(self, pids, cues):
+        """One page id for pages that share a name, or None. Context first, then fame tier, then the v1 library."""
+        pids = sorted(pids)
+        present = [c for c in CUES if cues[c]]
+        pool = [p for p in pids if not any(self._fails(p, c, cues[c]) for c in present)] or pids
+        fits = {p: sum(self._fits(p, c, cues[c]) for c in present) for p in pool}
+        pool = [p for p in pool if fits[p] == max(fits.values())]
+        for keep in (lambda p: self.fame.get(p, 0) == max(self.fame.get(q, 0) for q in pool),
+                     lambda p: p in self.v1_ids):
+            if len(pool) == 1:
+                break
+            narrowed = [p for p in pool if keep(p)]
+            pool = narrowed or pool
+        return pool[0] if len(pool) == 1 else None
 
     def explain(self, text):
         """[{"page_id", "rule", "alias", "span"}] in the order matched; span is the claim's character range."""
@@ -370,6 +409,21 @@ class NameMatcher:
             out.append({"page_id": pid, "rule": rule, "alias": alias,
                         "span": (toks[start][2], toks[start + size - 1][3])})
 
+        cue_cache = []
+
+        def claim_cues():
+            if not cue_cache:
+                cue_cache.append(self._claim_cues(toks, text))
+            return cue_cache[0]
+
+        def one_player(pids):
+            """The pids with a group of same-name players cut to the one the claim's context points at."""
+            players = [p for p in pids if p in self.player_ids]
+            if len(players) < 2:
+                return list(pids)
+            chosen = self.resolve_homonyms(players, claim_cues())
+            return [p for p in pids if p not in self.player_ids] + ([] if chosen is None else [chosen])
+
         for size in self.sizes:
             for start in range(len(words) - size + 1):
                 hit = self.exact.get(tuple(words[start:start + size]))
@@ -377,18 +431,20 @@ class NameMatcher:
                     alias = " ".join(words[start:start + size])
                     used[start:start + size] = [True] * size
                     out.extend({"page_id": pid, "rule": hit[pid], "alias": alias,
-                                "span": (toks[start][2], toks[start + size - 1][3])} for pid in sorted(hit))
+                                "span": (toks[start][2], toks[start + size - 1][3])} for pid in sorted(one_player(hit)))
         for i, (word, cap, _, _) in enumerate(toks):
             if cap and not used[i] and word in self.nick1:
                 emit(self.nick1[word], "nickname", word, i, 1)
-        for score, size, start, pid, choice in self._fuzzy(toks, used):
-            if not any(used[start:start + size]):
-                emit(pid, f"fuzzy:{int(score)}", choice, start, size)
-        cues = None
-        for i, (word, cap, _, _) in enumerate(toks):
-            if not cap or used[i] or word in COMMON_WORDS or word not in self.by_last:
+        for score, size, start, pids, choice in self._fuzzy(toks, used):
+            if any(used[start:start + size]):
                 continue
-            cues = cues or self._claim_cues(toks, text)
+            chosen = one_player(pids)
+            if chosen:
+                emit(chosen[0], f"fuzzy:{int(score)}", choice, start, size)
+        for i, (word, cap, _, _) in enumerate(toks):
+            if not cap or used[i] or word in LAST_NAME_STOP or word not in self.by_last:
+                continue
+            cues = claim_cues()
             pid, rule = self._last_name_page(word, cues)
             if pid is not None:
                 emit(pid, rule, word, i, 1)

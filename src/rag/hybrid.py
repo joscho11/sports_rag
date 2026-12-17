@@ -180,7 +180,11 @@ class Retriever:
         return _record(started, fused, dense, keyword)
 
     def hybrid_page(self, text):
-        """Chunks of the pages the claim names come first; with no name this is plain hybrid."""
+        """Chunks of the player pages the claim names come first; with no player named this is plain hybrid.
+
+        A team or context page alone is not boosted: it would push team chunks ahead of a player the claim is about.
+        The v1 title matcher knows no page types, so every page it finds is boosted as before.
+        """
         _check_text(text)
         started = time.perf_counter()
         vector, dense, keyword, fused = self._both(text)
@@ -192,13 +196,17 @@ class Retriever:
             pages = sorted(int(page) for page in rules)
         else:
             pages = self.matcher.match(text)
-        pool = [cid for page in pages for cid in self.page_chunks.get(page, [])]
+        boosted = [p for p in pages if p in self.matcher.player_ids] if hasattr(self.matcher, "player_ids") else pages
+        pool = [cid for page in boosted for cid in self.page_chunks.get(page, [])]
         if pool:
             scores = self.index.scores(text, pool)
             worded = [cid for score, cid in sorted(zip(-scores, pool)) if score < 0]
             first = rrf([self.vectors.rank(vector, pool), worded], self.rrf_k)
             fused = list(dict.fromkeys([*first, *fused]))[:self.depth]
-        return _record(started, fused, dense, keyword, pages, rules)
+        record = _record(started, fused, dense, keyword, pages, rules)
+        if rules is not None:
+            record["boosted_page_ids"] = boosted
+        return record
 
     def hybrid_rerank(self, text, base="hybrid_page"):
         """The base arm's chunks, re-ordered by the cross-encoder."""
@@ -229,11 +237,20 @@ def active_page_ids(pages, path=None):
     return found & loaded
 
 
+def v1_page_ids(path=None):
+    """Page ids of the first corpus, from its saved manifest. Empty without the file."""
+    path = path or chunk.ROOT / "data" / "manifest_v1.json"
+    if not path.exists():
+        return set()
+    return {int(f["id"].split(":")[1]) for f in json.loads(path.read_text(encoding="utf-8"))["files"]
+            if f["id"].startswith("wikipedia:")}
+
+
 def build_matcher(kind, pages):
     if kind == "v1":
         return TitleMatcher(pages)
     if kind in ("names", "v2"):
-        return names.NameMatcher(pages, active_ids=active_page_ids(pages))
+        return names.NameMatcher(pages, active_ids=active_page_ids(pages), v1_ids=v1_page_ids())
     raise ValueError(f"matcher must be 'names' or 'v1', not {kind!r}")
 
 

@@ -428,6 +428,6 @@ def test_leaderboard_row_takes_split_and_v2_suffix(monkeypatch):
     config = hybrid.arm_config("hybrid_page", other)
     overall = ("x", "overall", "all", 4, 0.5, 0.5, *[0.5] * 6)
     row = run.leaderboard_row("gemini", "m", overall, fake_replies(), [{}], config, other, "script_holdout", "names")
-    assert (row["arm"], row["split"]) == ("hybrid_page_bge-base_v2", "script_holdout")
+    assert (row["arm"], row["split"]) == ("hybrid_page_bge-base_v2b", "script_holdout")
     base = run.leaderboard_row("gemini", "m", overall, fake_replies(), [{}], config, other)
     assert base["config_hash"] != row["config_hash"] and base["split"] == "dev"

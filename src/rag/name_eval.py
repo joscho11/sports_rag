@@ -1,6 +1,7 @@
 """Evaluation of the page-name matcher: how often a claim's player page is found, and found correctly.
 
     python -m src.rag.name_eval variants                  # writes data/evals/name_variants_dev.jsonl
+    python -m src.rag.name_eval current-variants          # writes data/evals/name_variants_current_dev.jsonl
     python -m src.rag.name_eval detect [--corpus v1=<manifest> v2=<manifest>] [--name-gold <csv>]
     python -m src.rag.name_eval retrieval --retriever hybrid_page --matcher names
 
@@ -21,11 +22,14 @@ from src.evals.core import EVALS, ROOT
 ARTIFACTS = ROOT / "runs" / "05b_library_gap" / "artifacts"
 PAGES = ROOT / "data" / "raw" / "wikipedia" / "pages"
 VARIANTS_PATH = EVALS / "name_variants_dev.jsonl"
+CURRENT_PATH = EVALS / "name_variants_current_dev.jsonl"
+CURRENT_FIRST_ERA = "2015+"
+CURRENT_N = 40
 SEED = core.SEED
 VARIANT_TYPES = ("last_name", "misspelling", "nickname_or_initial")
 SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
 GOLD_FIELDS = ("label", "gold_evidence", "page_ids", "era", "fame_tier", "claim_season")
-SETS = ("dev", "name_variants", "script_holdout")
+SETS = ("dev", "name_variants", "name_variants_current", "script_holdout")
 DETECTION_COLUMNS = ["matcher", "corpus", "set", "group", "value", "n", "detected", "detection_rate",
                      "n_gold_known", "n_detected_gold_known", "gold_page_match", "gold_page_match_rate",
                      "wrong_page", "wrong_page_rate", "extra_pages", "extra_pages_per_detected"]
@@ -170,6 +174,37 @@ def make_variants(dev_claims, pages, seed=SEED, n=60):
     return sorted(out, key=lambda r: (r["claim_id"], r["variant_type"]))
 
 
+def make_current_variants(claims, pages, seed=SEED, n=CURRENT_N):
+    """Last-name-only variants of up to n claims whose gold player page is a 2015+ player.
+
+    Gold pages choose which claims to rewrite and are never an input to the matcher. Deterministic for the
+    same claims, pages and seed; no model is involved.
+    """
+    by_id = _page_map(pages)
+    candidates = []
+    for claim in sorted(claims, key=lambda c: c["claim_id"]):
+        for page_id in gold_pages(claim):
+            page = by_id.get(page_id)
+            if not page or page.get("article_type") != "player" or page.get("era") != CURRENT_FIRST_ERA:
+                continue
+            parsed = name_words(page["title"])
+            if parsed and re.search(rf"(?<!\w){re.escape(parsed[2])}(?!\w)", claim["text"]):
+                candidates.append((claim, parsed))
+                break
+    random.Random(f"{seed}:current").shuffle(candidates)
+    out = []
+    for claim, (first, last, full) in candidates:
+        text, found = _replace_name(claim["text"], full, last)
+        if found and text != claim["text"]:
+            out.append({"claim_id": claim["claim_id"], "variant_id": f"{claim['claim_id']}_last_name",
+                        "variant_type": "last_name", "text": text, "original_text": claim["text"],
+                        "source_type": claim["source_type"], **{k: claim[k] for k in GOLD_FIELDS},
+                        "name_surface": last})
+        if len(out) >= n:
+            break
+    return sorted(out, key=lambda r: r["claim_id"])
+
+
 def variants_bytes(rows):
     return "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows).encode("utf-8")
 
@@ -186,6 +221,15 @@ def write_variants(dev_path=None, out=None, seed=SEED, n=60):
     data = variants_bytes(make_variants(claims, load_gold_pages(claims), seed, n))
     path = out or VARIANTS_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path, hashlib.sha256(data).hexdigest()
+
+
+def write_current_variants(dev_path=None, out=None, seed=SEED, n=CURRENT_N):
+    """Build and write the current-player variants file. Returns (path, sha256 of its bytes)."""
+    claims = core.read_jsonl(dev_path or EVALS / "dev.jsonl")
+    data = variants_bytes(make_current_variants(claims, load_gold_pages(claims), seed, n))
+    path = out or CURRENT_PATH
     path.write_bytes(data)
     return path, hashlib.sha256(data).hexdigest()
 
@@ -292,10 +336,16 @@ def fill_table(matcher_builders, corpora, claim_sets, name_gold=None):
 
 # --- Retrieval on the variants ----------------------------------------------
 
-def variant_retrieval(retriever, arm, variants, lookup, sidecar, pages, k=None, **options):
-    """Recall@1/5/20 and MRR of one arm on the variant claims, by variant type and overall.
+RANK_COLUMNS = ["variant_id", "variant_type", "eligible", "rank_of_first_hit", "matched_page_ids",
+                "boosted_page_ids", "top5_chunk_ids"]
 
-    lookup is chunk.chunk_lookup(pages). Scoring is run.retrieval_rows, so the numbers match the dev runs.
+
+def variant_retrieval(retriever, arm, variants, lookup, sidecar, pages, k=None, **options):
+    """(metric lines, per-claim rows) of one arm on the variant claims.
+
+    Metric lines are recall@1/5/20 and MRR by variant type and overall. Per-claim rows hold the rank of the first
+    gold chunk, so a table can be rebuilt without searching again. lookup is chunk.chunk_lookup(pages). Scoring is
+    run.retrieval_rows, so the numbers match the dev runs.
     """
     from src.rag import metrics, pipeline, run
 
@@ -309,7 +359,11 @@ def variant_retrieval(retriever, arm, variants, lookup, sidecar, pages, k=None, 
             ranks = [r["rank"] for r, v in zip(rows, scored, strict=True) if r["eligible"] and key(v) == value]
             found = metrics.summary(ranks)
             out.append((group, value, found["n_eligible"], *(round(found[c], 4) for c in run.RETRIEVAL_METRIC_COLUMNS[3:])))
-    return out
+    per_claim = [[v["variant_id"], v["variant_type"], r["eligible"], r["rank_of_first_hit"],
+                  ";".join(map(str, rec.get("matched_page_ids", []))),
+                  ";".join(map(str, rec.get("boosted_page_ids", []))), r["top5_chunk_ids"]]
+                 for v, r, rec in zip(scored, rows, records, strict=True)]
+    return out, per_claim
 
 
 # --- Command line -----------------------------------------------------------
@@ -328,9 +382,9 @@ def _builders(names):
         return hybrid.TitleMatcher(pages)
 
     def v2(pages):
-        from src.rag import names as name_module
+        from src.rag import hybrid
 
-        return name_module.NameMatcher(pages)
+        return hybrid.build_matcher("names", pages)
 
     return {name: {"v1": v1, "v2": v2}[name] for name in names}
 
@@ -347,6 +401,8 @@ def run_detect(args):
         corpora = {k: current if v is None else v for k, v in corpora.items()}
     sets = {"dev": [c for c in core.read_jsonl(EVALS / "dev.jsonl") if c["label"] in core.LABELS],
             "name_variants": [{**v, "claim_id": v["variant_id"]} for v in core.read_jsonl(VARIANTS_PATH)],
+            "name_variants_current": [{**v, "claim_id": v["variant_id"]} for v in core.read_jsonl(CURRENT_PATH)]
+            if CURRENT_PATH.exists() else [],
             "script_holdout": [c for c in core.read_jsonl(EVALS / "script_holdout.jsonl")
                                if c["label"] in core.LABELS]}
     sets = {k: v for k, v in sets.items() if v}
@@ -360,27 +416,33 @@ def run_detect(args):
 
 
 def run_retrieval(args):
-    from src.rag import chunk, embed, hybrid, run
+    from src.rag import chunk, hybrid, run
 
-    variants = core.read_jsonl(VARIANTS_PATH)
     arm = args.retriever
     model = args.embed_model or run.PAGE_EMBED_MODEL
     retriever = hybrid.load_retriever(model, matcher=args.matcher)
-    claims = [{**v, "claim_id": v["variant_id"]} for v in variants]
     lookup = chunk.chunk_lookup(chunk.load_pages())
     sidecar = {r["sha256"]: r for r in core.read_jsonl(core.PRIVATE / "evidence_text.jsonl")}
-    rows = variant_retrieval(retriever, arm, variants, lookup, sidecar, run.load_pages(claims))
     suffix = run.variant_suffix(args.matcher if run.uses_matcher(arm) else "v1", run.corpus_name())
-    core.write_csv(ARTIFACTS / f"name_variant_retrieval_{arm}{suffix}.csv", ["group", "value", "n_eligible",
-                   *run.RETRIEVAL_METRIC_COLUMNS[3:]], rows)
-    for row in rows:
-        print(row)
+    for stem, path in (("name_variant", VARIANTS_PATH), ("name_variant_current", CURRENT_PATH)):
+        if not path.exists():
+            continue
+        variants = core.read_jsonl(path)
+        rows, per_claim = variant_retrieval(retriever, arm, variants, lookup, sidecar, run.load_pages(
+            [{**v, "claim_id": v["variant_id"]} for v in variants]))
+        core.write_csv(ARTIFACTS / f"{stem}_retrieval_{arm}{suffix}.csv", ["group", "value", "n_eligible",
+                       *run.RETRIEVAL_METRIC_COLUMNS[3:]], rows)
+        core.write_csv(ARTIFACTS / f"{stem}_ranks_{arm}{suffix}.csv", RANK_COLUMNS, per_claim)
+        print(stem, arm, suffix)
+        for row in rows:
+            print(row)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Name matcher evaluation.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("variants")
+    commands.add_parser("current-variants")
     detect_parser = commands.add_parser("detect")
     detect_parser.add_argument("--corpus", nargs="+", default=["v1", "v2"], help="name or name=manifest path")
     detect_parser.add_argument("--matchers", nargs="+", choices=["v1", "v2"], default=["v1", "v2"])
@@ -392,6 +454,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "variants":
         path, digest = write_variants()
+        print(f"{path}\nsha256 {digest}")
+    elif args.command == "current-variants":
+        path, digest = write_current_variants()
         print(f"{path}\nsha256 {digest}")
     elif args.command == "detect":
         run_detect(args)

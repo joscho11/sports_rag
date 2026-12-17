@@ -1,0 +1,3 @@
+group,value,n_eligible,recall_1,recall_5,recall_20,mrr
+overall,all,40,0.625,0.875,0.925,0.7321
+variant_type,last_name,40,0.625,0.875,0.925,0.7321

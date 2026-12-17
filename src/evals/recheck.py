@@ -8,8 +8,8 @@ to data/evals/not_found_recheck_v2.csv as ids and numbers only, for a person to 
 here. test.jsonl is only read, once, as bytes.
 
 Rules:
-  number_in_sentence  a sentence of a named page holds every number of the claim and at least 60 percent
-                      of its content words
+  number_in_sentence  a sentence of a named page holds every number of the claim except its season and at
+                      least 60 percent of its content words other than the page's own name words
   stat_match          every claim number except the season is a value in one nflverse row of a named
                       player, for the claim's season
   string_match        the whole claim text appears word for word in a named page
@@ -61,9 +61,14 @@ def sentences(page_text):
             yield from core.split_sentences(line)
 
 
-def number_in_sentence(claim_text, page_text):
-    """True if some sentence of the page has all the claim's numbers and enough of its content words."""
-    wanted, words = set(numbers_in(claim_text)), content_words(claim_text)
+def number_in_sentence(claim_text, page_text, season=None, title=""):
+    """True if some sentence of the page has the claim's numbers and enough of its content words.
+
+    The season is left out because page sentences often say "his rookie year" or give only a month and day. The page's
+    own name words are left out because the page is already scoped to the player, and a sentence says "he" or "his".
+    """
+    wanted = set(numbers_in(claim_text)) - ({float(season)} if season else set())
+    words = content_words(claim_text) - content_words(title)
     if not wanted or not words:
         return False
     for sentence in sentences(page_text):
@@ -126,7 +131,7 @@ def recheck_claim(claim, matcher, pages, v1_ids, stats, player_of):
         page = pages.get(int(page_id))
         if page is None:
             continue
-        flags = {"number_in_sentence": number_in_sentence(text, page["text"]),
+        flags = {"number_in_sentence": number_in_sentence(text, page["text"], claim["claim_season"], page["title"]),
                  "string_match": string_match(text, page["text"]),
                  "stat_match": stat_match(numbers_in(text), claim["claim_season"],
                                           stats.get(player_of.get(int(page_id)), claim["claim_season"]))
@@ -153,7 +158,7 @@ def main(argv=None):
     parser.add_argument("--v1-manifest", type=lambda p: ROOT / p,
                         help="manifest of the first corpus, to mark which pages it already had")
     args = parser.parse_args(argv)
-    from src.rag import chunk, names
+    from src.rag import chunk, hybrid
 
     test_path = EVALS / "test.jsonl"
     test_bytes = test_path.read_bytes()
@@ -165,7 +170,7 @@ def main(argv=None):
     else:
         v1_ids = None
     player_of = {int(r["page_id"]): r["player_id"] for r in core.read_csv(EVALS / "nflverse_links.csv")}
-    counts = run(names.NameMatcher(pages), pages, v1_ids, StatLookup(), player_of, test_bytes)
+    counts = run(hybrid.build_matcher("names", pages), pages, v1_ids, StatLookup(), player_of, test_bytes)
     assert hashlib.sha256(test_path.read_bytes()).hexdigest() == digest, "test.jsonl changed"
     for (split, rule), n in sorted(counts.items()):
         print(f"{split:15} {rule:20} {n}")

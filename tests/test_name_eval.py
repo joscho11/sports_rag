@@ -179,3 +179,20 @@ def test_recheck_run_flags_planted_sentence_only(tmp_path):
     assert (row["split"], row["claim_id"], row["rule"], row["page_id"], row["page_in_v1"]) == (
         "test", "p", "number_in_sentence", "5", "true")
     assert "Dallas" not in (tmp_path / "out.csv").read_text(encoding="utf-8")
+
+
+def test_recheck_ignores_the_season_and_the_pages_own_name():
+    sentence = "His 2,298 scrimmage yards in a single season marked the most in team history and was the 12th most all time."
+    claim_text = "Zed Quimby had 2,298 scrimmage yards in the 2025 season, the 12th-most in NFL history."
+    assert not recheck.number_in_sentence(claim_text, sentence)
+    assert recheck.number_in_sentence(claim_text, sentence, season=2025, title="Zed Quimby")
+    assert not recheck.number_in_sentence(claim_text.replace("2,298", "2,299"), sentence, 2025, "Zed Quimby")
+
+
+def test_current_variants_are_last_name_only_for_2015_players_and_deterministic():
+    pages = {5: {**PAGES[5], "era": "2015+"}, 6: {**PAGES[6], "era": "1980-1999"}}
+    claims = [claim(f"c{i}", TEXT, 5) for i in range(6)] + [claim("old", TEXT.replace("Zed Quimby", "Amy Vandelay"), 6)]
+    first = name_eval.make_current_variants(claims, pages, seed=1, n=4)
+    assert first == name_eval.make_current_variants(claims, pages, seed=1, n=4)
+    assert len(first) == 4 and {v["variant_type"] for v in first} == {"last_name"}
+    assert all("Quimby" in v["text"] and "Zed" not in v["text"] and v["claim_id"] != "old" for v in first)

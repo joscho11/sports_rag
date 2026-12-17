@@ -1,6 +1,6 @@
 arm,embed_model,base,group,value,n_eligible,recall_1,recall_5,recall_20,mrr,latency_s_mean
-hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,overall,all,1,0.0,1.0,1.0,0.3333,0.1469
-hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,source_type,script,1,0.0,1.0,1.0,0.3333,0.1469
-hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,gold_kind,sentence,1,0.0,1.0,1.0,0.3333,0.1469
-hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,fame_x_era,high / 2000-2014,1,0.0,1.0,1.0,0.3333,0.1469
-hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,label,supported,1,0.0,1.0,1.0,0.3333,0.1469
+hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,overall,all,1,0.0,1.0,1.0,0.3333,0.0417
+hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,source_type,script,1,0.0,1.0,1.0,0.3333,0.0417
+hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,gold_kind,sentence,1,0.0,1.0,1.0,0.3333,0.0417
+hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,fame_x_era,high / 2000-2014,1,0.0,1.0,1.0,0.3333,0.0417
+hybrid_page_names_v2,BAAI/bge-base-en-v1.5,,label,supported,1,0.0,1.0,1.0,0.3333,0.0417

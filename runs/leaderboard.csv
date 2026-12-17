@@ -22,3 +22,6 @@ run_id,stage,arm,config_hash,provider,model,split,n,macro_f1,accuracy,recall_sup
 20261217T161639Z,05_retrieval,hybrid_page_bge-base_v2,890d7d208250,gemini,gemini-3.5-flash-lite,script_holdout,62,0.4977,0.7258,0.5938,0.0,0.9286,0.9048,0.0,0.6667,0.867,107603,2026-12-17T16:16:39+00:00,false
 20261217T165843Z,05_retrieval,hybrid_page_bge-base_v2b,feedd6e76191,gemini,gemini-3.5-flash-lite,script_holdout,62,0.4977,0.7258,0.5938,0.0,0.9286,0.9048,0.0,0.6667,0.866,104407,2026-12-17T16:58:43+00:00,false
 20261217T170514Z,05_retrieval,hybrid_page_bge-base_v2b,9c53b2963c0b,gemini,gemini-3.5-flash-lite,dev,320,0.8078,0.8438,0.8298,0.8129,1.0,0.975,1.0,0.4598,1.079,516886,2026-12-17T17:05:14+00:00,false
+20261217T205131Z,06_harness,hybrid_page_bge-base_v2b,62902e52f05e,gemini,gemini-3.5-flash-lite,dev,320,0.8078,0.8438,0.8298,0.8129,1.0,0.975,1.0,0.4598,1.079,516886,2026-12-17T20:51:31+00:00,false
+20261217T205134Z,06_harness,hybrid_page_bge-base_v2b,b635d8c76618,gemini,gemini-3.5-flash-lite,script_holdout,62,0.4977,0.7258,0.5938,0.0,0.9286,0.9048,0.0,0.6667,0.866,104407,2026-12-17T20:51:34+00:00,false
+20261217T205642Z,06_harness,hybrid_page_bge-base_v2b,df77437d8ad2,ollama,llama3.2:3b,dev,320,0.5575,0.6156,0.9007,0.3813,0.425,0.5799,0.8154,0.4722,2.462,479729,2026-12-17T20:56:42+00:00,false

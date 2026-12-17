@@ -3,26 +3,62 @@ normalized_title,page_id,title
 1940 nfl allstar game,34740096,1940 NFL All-Star Game (December)
 1942 nfl allstar game,34741483,1942 NFL All-Star Game (January)
 1942 nfl allstar game,34741558,1942 NFL All-Star Game (December)
+aaron brewer,36989768,Aaron Brewer (long snapper)
+aaron brewer,65236976,Aaron Brewer (offensive lineman)
 ahmad brooks,7680292,Ahmad Brooks
 ahmad brooks,27473343,Ahmad Brooks (cornerback)
+alex johnson,75140243,Alex Johnson (wide receiver)
+alex johnson,78711972,Alex Johnson (defensive back)
+anthony miller,6669315,"Anthony Miller (wide receiver, born 1965)"
+anthony miller,55927190,"Anthony Miller (wide receiver, born 1994)"
+antoine winfield,2087262,Antoine Winfield Sr.
+antoine winfield,62397183,Antoine Winfield Jr.
+antonio williams,66277860,Antonio Williams (running back)
+antonio williams,71973383,Antonio Williams (wide receiver)
 bob shaw,11383215,Bob Shaw (end)
 bob shaw,65566061,Bob Shaw (wide receiver)
+brandon johnson,72334875,Brandon Johnson (wide receiver)
+brandon johnson,81885090,Brandon Johnson (defensive back)
+brandon smith,68803345,Brandon Smith (linebacker)
+brandon smith,78619798,Brandon Smith (wide receiver)
 brandon williams,4949229,Brandon Williams (wide receiver)
 brandon williams,38309821,Brandon Williams (defensive tackle)
 brian parker,46971040,Brian Parker (American football)
 brian parker,82913010,Brian Parker II
 brian smith,11145570,Brian Smith (defensive end)
 brian smith,44010310,"Brian Smith (linebacker, born 1989)"
+byron murphy,58882024,Byron Murphy
+byron murphy,74957877,Byron Murphy II
+byron young,71570852,Byron Young (linebacker)
+byron young,73529622,Byron Young (defensive lineman)
+c j brewer,7479640,C. J. Brewer (wide receiver)
+c j brewer,71801884,C. J. Brewer (defensive lineman)
+chris brooks,31770856,Chris Brooks (wide receiver)
+chris brooks,73926779,Chris Brooks (running back)
+chris johnson,14897425,Chris Johnson (running back)
+chris johnson,81436752,"Chris Johnson (cornerback, born 2004)"
 chris jones,8791766,"Chris Jones (wide receiver, born 1982)"
 chris jones,32639525,Chris Jones (punter)
 chris jones,47299979,Chris Jones (center)
+chris jones,49036095,"Chris Jones (defensive tackle, born 1994)"
+chris paul,70674486,Chris Paul (offensive lineman)
+chris paul,78219601,Chris Paul Jr.
 chris smith,43686245,Chris Smith (tight end)
 chris smith,69752600,"Chris Smith (running back, born 1999)"
+chris smith,71521925,Chris Smith II
 chris smith,77815693,Chris Smith (defensive tackle)
 chris williams,50318863,Chris Williams (defensive back)
 chris williams,67133708,Chris Williams (defensive tackle)
 d j williams,2983368,D. J. Williams (linebacker)
 d j williams,78106069,D. J. Williams (running back)
+dante barnett,41501031,Dante Barnett
+dante barnett,79848255,Dante Barnett (defensive lineman)
+derrick barnes,67349996,Derrick Barnes (American football)
+derrick barnes,84897468,Derrick Barnes (linebacker)
+derrick moore,10535591,Derrick Moore (running back)
+derrick moore,71393342,Derrick Moore (defensive end)
+devonta smith,61908371,DeVonta Smith
+devonta smith,83203815,DeVonta Smith (cornerback)
 ed williams,41532348,Ed Williams (linebacker)
 ed williams,51417466,Ed Williams (wide receiver)
 eddie brown,2385173,Eddie Brown (wide receiver)
@@ -33,18 +69,31 @@ ernie wheelwright,17608865,Ernie Wheelwright
 ernie wheelwright,22311606,Ernie Wheelwright (running back)
 frank garcia,3149904,Frank Garcia (offensive lineman)
 frank garcia,21570000,Frank Garcia (punter)
+frank gore,1807270,Frank Gore
+frank gore,69280907,Frank Gore Jr.
+fred davis,11546163,Fred Davis (tight end)
+fred davis,82275360,Fred Davis II
 gary anderson,1116778,Gary Anderson (placekicker)
 gary anderson,2405372,Gary Anderson (running back)
 george mira,10395543,George Mira
 george mira,13151152,George Mira Jr.
 irv smith,6783344,Irv Smith Sr.
 irv smith,59030207,Irv Smith Jr.
+jacoby jones,10957791,Jacoby Jones
+jacoby jones,81575853,"Jacoby Jones (wide receiver, born 2001)"
 jake scott,1474375,Jake Scott
 jake scott,7432268,Jake Scott (guard)
 james robinson,21257852,James Robinson (wide receiver)
 james robinson,63777970,James Robinson (running back)
+james thompson,81899891,James Thompson Jr.
+james thompson,84266599,James Thompson (American football)
 james williams,6393065,James Williams (cornerback)
 james williams,43776873,James Williams (wide receiver)
+james williams,74863402,"James Williams (linebacker, born 2003)"
+jason taylor,2920724,Jason Taylor (American football)
+jason taylor,73584657,Jason Taylor II
+jaylon jones,71654173,"Jaylon Jones (American football, born 1997)"
+jaylon jones,71823269,"Jaylon Jones (American football, born 2002)"
 jerry reese,35348375,Jerry Reese (defensive lineman)
 jerry reese,59549889,Jerry Reese (wide receiver)
 jerry smith,4371655,"Jerry Smith (American football, born 1930)"
@@ -57,8 +106,20 @@ john johnson,22321891,John Johnson (defensive tackle)
 john johnson,53909984,John Johnson (safety)
 john smith,10293824,John Smith (placekicker)
 john smith,40844837,John Smith (running back)
+johnny wilson,49863170,"Johnny Wilson (American football, born 1915)"
+johnny wilson,71788779,Johnny Wilson (wide receiver)
+jonah williams,56825971,Jonah Williams (offensive lineman)
+jonah williams,68710818,Jonah Williams (defensive lineman)
+jordan phillips,44904123,Jordan Phillips
+jordan phillips,79219853,"Jordan Phillips (American football, born 2004)"
 josh harris,8745734,Josh Harris (quarterback)
 josh harris,37137071,Josh Harris (long snapper)
+josh johnson,15016767,Josh Johnson (quarterback)
+josh johnson,69397337,Josh Johnson (running back)
+josh thompson,71640681,Josh Thompson (defensive back)
+josh thompson,84041268,Josh Thompson (offensive lineman)
+justin jefferson,61979386,Justin Jefferson
+justin jefferson,81262655,Justin Jefferson (linebacker)
 keith smith,7714302,Keith Smith (cornerback)
 keith smith,42845537,Keith Smith (fullback)
 kellen winslow,963099,Kellen Winslow II
@@ -71,10 +132,22 @@ kris jenkins,1302238,Kris Jenkins
 kris jenkins,73789985,Kris Jenkins Jr.
 kyle williams,8086307,Kyle Williams (defensive tackle)
 kyle williams,8231215,Kyle Williams (offensive tackle)
+kyle williams,79080853,"Kyle Williams (wide receiver, born 2002)"
+larry brown,1474478,Larry Brown (cornerback)
+larry brown,8792631,"Larry Brown (tight end, born 1949)"
+marcus harris,3652874,"Marcus Harris (wide receiver, born 1974)"
+marcus harris,79813804,Marcus Harris (cornerback)
+marcus williams,2900919,Marcus Williams (tight end)
+marcus williams,52760117,Marcus Williams (safety)
 marvin harrison,1125514,Marvin Harrison
 marvin harrison,70696438,Marvin Harrison Jr.
+marvin jones,34940478,Marvin Jones (wide receiver)
+marvin jones,83148936,Marvin Jones Jr. (linebacker)
 mel gray,4190415,Mel Gray (return specialist)
 mel gray,9590091,Mel Gray (wide receiver)
+michael carter,7601720,Michael Carter (nose tackle)
+michael carter,65576843,Michael Carter (running back)
+michael carter,67550107,Michael Carter II
 michael williams,44513599,Michael Williams (running back)
 michael williams,44516798,Michael Williams (defensive back)
 mickey shuler,4899551,Mickey Shuler
@@ -99,6 +172,10 @@ mike williams,610930,Mike Williams (offensive lineman)
 mike williams,44512541,"Mike Williams (American football, born 1957)"
 nate davis,15062485,Nate Davis (quarterback)
 nate davis,60597706,Nate Davis (offensive lineman)
+nick harris,4037606,Nick Harris (punter)
+nick harris,63615936,Nick Harris (offensive lineman)
+patrick surtain,1110510,Patrick Surtain
+patrick surtain,62284195,Patrick Surtain II
 paul smith,9335786,Paul Smith (defensive end)
 paul smith,15092779,Paul Smith (quarterback)
 ray brown,3543136,Ray Brown (offensive lineman)
@@ -112,6 +189,7 @@ roosevelt nix,44736228,Roosevelt Nix (defensive end)
 roosevelt nix,47191887,Roosevelt Nix (fullback)
 sam williams,13483408,Sam Williams (defensive lineman)
 sam williams,43758963,Sam Williams (defensive back)
+sam williams,69370599,"Sam Williams (defensive end, born 1999)"
 steve jordan,6993526,Steve Jordan (placekicker)
 steve jordan,10232518,Steve Jordan (tight end)
 steve smith,486625,Steve Smith Sr.
@@ -119,6 +197,10 @@ steve smith,8711336,Steve Smith (running back)
 steve smith,15386995,"Steve Smith (wide receiver, born 1985)"
 ted karras,11870557,Ted Karras Jr.
 ted karras,51311209,Ted Karras (offensive lineman)
+tim lester,12942386,Tim Lester (running back)
+tim lester,37743972,Tim Lester (American football coach)
+tyler davis,52482387,Tyler Davis (placekicker)
+tyler davis,71245235,Tyler Davis (defensive lineman)
 wendell davis,9821740,Wendell Davis (wide receiver)
 wendell davis,62031006,Wendell Davis (tight end)
 will davis,20826800,Will Davis (linebacker)

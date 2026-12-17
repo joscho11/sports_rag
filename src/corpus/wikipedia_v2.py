@@ -13,6 +13,7 @@ import json
 import random
 import re
 import statistics
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,8 +27,22 @@ CSV_COLUMNS = ["gsis_id", "name", "position", "team", "status", "page_id", "rule
 FOOTBALL_CATEGORY = re.compile(r"^American football |^National Football League|^NFL ")
 SUFFIX = re.compile(r"[\s,]+(Jr|Sr|II|III|IV|V)\.?$")
 # Later stages of the pipeline explain a failure better than earlier ones.
-REASON_ORDER = ["no_candidate_page", "disambiguation", "no_football_category", "birth_year_mismatch",
-                "infobox_not_nfl", "fetch_failed"]
+REASON_ORDER = ["no_candidate_page", "disambiguation", "no_football_category", "name_mismatch",
+                "birth_year_mismatch", "infobox_not_nfl", "fetch_failed"]
+
+
+def _name_words(text):
+    """Lowercase letters-only words of a name, without a parenthetical or a generational suffix."""
+    text = re.sub(r"\([^)]*\)", " ", text)
+    text = SUFFIX.sub("", text.strip())
+    return re.sub(r"[^a-z\s-]", "", unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+                  .replace("-", " ")).split()
+
+
+def name_compatible(roster_name, title):
+    """Search hits are free text, so the page title must still look like the rostered name: same last name, same first letter."""
+    mine, theirs = _name_words(roster_name), _name_words(title)
+    return bool(mine and theirs and mine[-1] in theirs and mine[0][0] == theirs[0][0])
 
 
 def load_config_v2(path=CONFIG_V2_PATH):
@@ -152,7 +167,7 @@ class Resolver:
             return "disambiguation"
         if not self.football_page(page):
             return "no_football_category"
-        if birth_year and f"{birth_year} births" not in page["categories"]:
+        if birth_year and not any(f"{y} births" in page["categories"] for y in (birth_year - 1, birth_year, birth_year + 1)):
             return "birth_year_mismatch"
         return None
 
@@ -173,6 +188,9 @@ class Resolver:
                 self.lookup(found)
                 candidates = [(t, "search") for t in found]
             for title, rule in candidates:
+                if stage == "search" and not name_compatible(player["name"], title):
+                    reasons.append("name_mismatch")
+                    continue
                 reason = self.judge(title, player["birth_year"])
                 if reason:
                     reasons.append(reason)
@@ -181,6 +199,12 @@ class Resolver:
                 if page["page_id"] in tried:
                     continue
                 tried.add(page["page_id"])
+                off_by_one = player["birth_year"] and f"{player['birth_year']} births" not in page["categories"]
+                if off_by_one and stage == "search":
+                    reasons.append("birth_year_mismatch")
+                    continue
+                if off_by_one:
+                    rule += "+birth_year_off_by_one"  # nflverse birth dates differ from Wikipedia by a year for some players
                 if page["page_id"] in v1_ids:
                     return "resolved_v1", {"page_id": page["page_id"]}, rule
                 parsed = parse_page(page["title"])

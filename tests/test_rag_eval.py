@@ -278,6 +278,7 @@ def test_report_writes_files_and_one_leaderboard_row(monkeypatch, tmp_path, caps
     claims = [make_claim([], label=label) for label in ("supported", "contradicted", "not_found", "supported")]
     replies, logged = fake_replies(), []
     monkeypatch.setattr(run, "OUT", tmp_path)
+    monkeypatch.setattr(run, "corpus_name", lambda: "v1")
     monkeypatch.setattr(run.runs, "log_run", logged.append)
     config = hybrid.arm_config("hybrid")
 

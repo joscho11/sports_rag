@@ -220,3 +220,17 @@ def test_manifest_refuses_to_drop_a_v1_page(tmp_path):
         manifest.wiki_entries(wiki)
     wiki = make_wiki_dir(tmp_path / "ok", {5: "same text"}, {7: "same text"})
     assert manifest.wiki_entries(wiki)[2] == [7]
+
+
+def test_birth_year_off_by_one_is_accepted_and_tagged(env):
+    client = FakeClient({"Pat Example": (50, FOOTBALL[:2] + ["2000 births"], False)}, {50: PLAYER_HTML})
+    row = build(env, client).run([player()])[0]
+    assert row["status"] == "resolved" and "birth_year_off_by_one" in row["rule_or_reason"]
+
+
+def test_name_compatible_rejects_a_search_hit_for_another_person():
+    from src.corpus.wikipedia_v2 import name_compatible
+    assert name_compatible("Scott Miller", "Scotty Miller")
+    assert name_compatible("Gerad Lichtenhan", "Gerad Christian-Lichtenhan")
+    assert not name_compatible("John Williams", "Caleb Williams")
+    assert not name_compatible("Cam Robertson", "Chase Hendricks")

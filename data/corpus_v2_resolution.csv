@@ -444,7 +444,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0034495,Evan Brown,OL,HOU,resolved,57479010,american_football
 00-0034516,Tre Herndon,DB,BUF,resolved,58380589,exact
 00-0034521,Allen Lazard,WR,NYJ,resolved,55968653,exact
-00-0034540,Tony Brown,DB,CLE,unresolved,,birth_year_mismatch
+00-0034540,Tony Brown,DB,CLE,unresolved,,name_mismatch
 00-0034571,Trent Scott,OL,WAS,resolved_v1,58576384,exact
 00-0034573,Charvarius Ward,DB,IND,resolved,58369294,exact
 00-0034577,Kyle Allen,QB,BUF,resolved_v1,44264412,american_football
@@ -602,7 +602,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0035261,Tony Pollard,RB,TEN,resolved,60023879,exact
 00-0035262,Drue Tranquill,LB,KC,resolved,59268345,exact
 00-0035264,Jarrett Stidham,QB,DEN,resolved,48474729,exact
-00-0035266,Mike Jordan,OL,BAL,unresolved,,birth_year_mismatch
+00-0035266,Mike Jordan,OL,BAL,unresolved,,name_mismatch
 00-0035269,Matt Gay,K,LV,resolved,56163433,exact
 00-0035270,Amani Oruwariye,DB,BAL,resolved,58413690,exact
 00-0035272,Andrew Van Ginkel,LB,MIN,resolved,60601539,exact
@@ -778,7 +778,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0036093,Bill Murray,OL,LA,resolved_v1,67668462,position_word
 00-0036101,Luq Barcoo,DB,DET,resolved_v1,65318162,exact
 00-0036105,Nick Leverett,OL,DAL,resolved,68702042,exact
-00-0036114,A.J. Green,DB,MIA,resolved_v1,57606858,search
+00-0036114,A.J. Green,DB,MIA,unresolved,,birth_year_mismatch
 00-0036123,Brandon Walton,OL,CAR,resolved,71663099,exact
 00-0036124,Khalil Dorsey,DB,DET,resolved,65534284,exact
 00-0036130,Nnamdi Madubuike,DL,BAL,resolved_v1,62568579,exact
@@ -871,7 +871,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0036300,Mykal Walker,LB,NYJ,resolved,63767816,exact
 00-0036302,Jaylinn Hawkins,DB,BAL,resolved,63768264,exact
 00-0036305,Trevis Gipson,LB,CAR,resolved,63650042,exact
-00-0036306,Daniel Thomas,DB,CLE,resolved_v1,55136505,search+birth_year_off_by_one
+00-0036306,Daniel Thomas,DB,CLE,resolved,63687469,search
 00-0036307,Kindle Vildor,DB,NE,resolved,63767733,exact
 00-0036309,Darnell Mooney,WR,NYG,resolved,63769245,exact
 00-0036310,Hakeem Adeniji,OL,BAL,resolved,63261483,exact
@@ -988,7 +988,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0036556,Brevin Jordan,TE,HOU,resolved_v1,62098411,exact
 00-0036557,Jaylon Moore,OL,KC,resolved,67550123,position_word
 00-0036559,Shaun Wade,DB,PHI,resolved,62272316,exact
-00-0036561,Keith Taylor,DB,JAX,resolved,66679368,search+birth_year_off_by_one
+00-0036561,Keith Taylor,DB,JAX,unresolved,,birth_year_mismatch
 00-0036563,Deommodore Lenoir,DB,SF,resolved,67549873,exact
 00-0036564,Talanoa Hufanga,DB,DEN,resolved,66126874,exact
 00-0036567,Elijah Mitchell,RB,PHI,resolved,65653383,exact
@@ -1137,7 +1137,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0036940,Odafe Oweh,LB,WAS,resolved_v1,65438037,exact
 00-0036941,Andre Cisco,DB,DET,resolved,63791141,exact
 00-0036942,Osa Odighizuwa,DL,SF,resolved,66500835,exact
-00-0036943,Mitchell Fraboni,LS,DEN,resolved,68692323,search+birth_year_off_by_one
+00-0036943,Mitchell Fraboni,LS,DEN,unresolved,,birth_year_mismatch
 00-0036944,Jaycee Horn,DB,CAR,resolved,65457073,exact
 00-0036945,Justin Fields,QB,KC,resolved_v1,57341797,exact
 00-0036948,Ta'Quon Graham,DL,PHI,resolved,67549494,exact
@@ -1356,7 +1356,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0037336,Brock Hoffman,OL,PIT,resolved,71865942,exact
 00-0037337,Shaun Jolly,DB,LA,resolved,71895995,exact
 00-0037340,Zaire Mitchell-Paden,TE,CLE,resolved_v1,74952711,exact
-00-0037346,Owen Carney,DL,KC,unresolved,,no_football_category
+00-0037346,Owen Carney,DL,KC,unresolved,,name_mismatch
 00-0037348,Tanner Conner,TE,NE,resolved,69907525,exact
 00-0037349,Kellen Diesch,OL,SEA,resolved,70672619,exact
 00-0037353,Kader Kohou,DB,BUF,resolved,71637899,exact
@@ -1385,14 +1385,14 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0037431,Kingsley Jonathan,DL,NYJ,resolved,71654663,exact
 00-0037440,Obinna Eze,OL,CLE,resolved,71770366,exact
 00-0037447,Tomon Fox,LB,NYG,resolved,71637496,exact
-00-0037455,Seth Green,TE,NO,unresolved,,birth_year_mismatch
+00-0037455,Seth Green,TE,NO,unresolved,,name_mismatch
 00-0037457,Jake Hansen,LB,HOU,resolved,71646610,american_football
 00-0037459,Kurt Hinish,DL,HOU,resolved,71655063,exact
 00-0037461,Tristin McCollum,DB,LV,resolved,74948714,exact
 00-0037468,Raheem Layne,DB,NYG,resolved,72394515,exact
 00-0037475,Stone Smartt,TE,NO,resolved_v1,72307129,exact
 00-0037480,Dylan Cook,OL,PIT,resolved,74700964,exact
-00-0037484,Kyler McMichael,DB,PIT,resolved_v1,68945005,search+birth_year_off_by_one
+00-0037484,Kyler McMichael,DB,PIT,unresolved,,name_mismatch
 00-0037487,Deven Thompkins,WR,LV,resolved_v1,71628500,exact
 00-0037491,J.J. Russell,LB,ARI,resolved,72141861,exact
 00-0037493,Mike Brown,DB,NE,unresolved,,birth_year_mismatch
@@ -1425,7 +1425,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0037593,Tre Avery,DB,CLE,resolved,71639891,exact
 00-0037594,Julius Chestnut,RB,TEN,resolved_v1,71638789,exact
 00-0037596,Jack Gibbens,LB,ARI,resolved,72503376,exact
-00-0037600,Jalen McKenzie,OL,MIA,unresolved,,birth_year_mismatch
+00-0037600,Jalen McKenzie,OL,MIA,unresolved,,name_mismatch
 00-0037601,Xavier Newman-Johnson,OL,NE,resolved,72658385,exact
 00-0037602,Sam Okuayinonu,DL,SF,resolved,70915913,exact
 00-0037603,Jayden Peevy,DL,NO,resolved_v1,72657171,exact
@@ -1439,10 +1439,10 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0037615,Nakobe Dean,LB,LV,resolved,63404700,exact
 00-0037616,Nick Cross,DB,WAS,resolved,70264292,american_football
 00-0037617,Hassan Haskins,RB,CLE,resolved,62746082,exact
-00-0037618,Zach Thomas,OL,TEN,resolved,70151901,search
+00-0037618,Zach Thomas,OL,TEN,unresolved,,birth_year_mismatch
 00-0037620,Andrew Stueber,OL,ATL,resolved,69521112,exact
 00-0037627,Mike Greene,DL,TB,resolved,74701035,american_football
-00-0037633,Jacob Hummel,LB,HOU,unresolved,,no_football_category
+00-0037633,Jacob Hummel,LB,HOU,unresolved,,name_mismatch
 00-0037638,Benton Whitley,DL,NE,resolved,71952057,exact
 00-0037639,William Kwenkeu,LB,BAL,resolved_v1,71873437,exact
 00-0037654,Tucker Fisk,TE,LAC,resolved,75120062,exact
@@ -1515,7 +1515,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0037843,Daniel Hardy,DL,CHI,resolved,70674560,search
 00-0037844,Russ Yeast,DB,CIN,resolved,70674747,exact
 00-0037845,A.J. Arcuri,OL,BAL,resolved,70674924,exact
-00-0037984,Pepe Williams,DB,LA,resolved,70672866,search
+00-0037984,Pepe Williams,DB,LA,unresolved,,name_mismatch
 00-0038038,Kyle Hamilton,DB,BAL,resolved,65577628,exact
 00-0038039,Jack Jones,DB,SF,resolved,70672590,american_football
 00-0038040,Zamir White,RB,NO,resolved,63640479,exact
@@ -1575,7 +1575,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038304,Barry Wesley,OL,NO,resolved,75437255,exact
 00-0038348,Josh Butler,DB,CHI,resolved_v1,74717846,american_football
 00-0038354,Tanner Brown,K,NO,resolved_v1,74400923,exact
-00-0038358,Mike Mcallister,OL,LA,unresolved,,birth_year_mismatch
+00-0038358,Mike Mcallister,OL,LA,unresolved,,name_mismatch
 00-0038359,Xavier Smith,WR,LA,resolved,77710001,exact
 00-0038360,Alex Ward,LS,LV,resolved,73652503,american_football
 00-0038366,Tanner Ingle,DB,LA,resolved_v1,73706599,exact
@@ -1633,7 +1633,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038487,Eli Ricks,DB,PHI,resolved,66215265,exact
 00-0038488,Brady Russell,RB,SEA,resolved_v1,73990824,exact
 00-0038489,Ben VanSumeren,RB,KC,resolved,73741765,exact
-00-0038491,Deslin Alexandre,LB,GB,unresolved,,no_football_category
+00-0038491,Deslin Alexandre,LB,GB,unresolved,,name_mismatch
 00-0038492,Jason Brownlee,WR,TEN,resolved,73667140,exact
 00-0038493,Claudin Cherelus,LB,CAR,resolved,74709437,exact
 00-0038494,Trey Dean III,DB,GB,resolved,73833360,exact
@@ -1702,7 +1702,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038588,Jordan Howden,DB,NO,resolved_v1,73676698,exact
 00-0038589,Josh Whyle,TE,GB,resolved_v1,69169227,exact
 00-0038590,Justin Shorter,WR,PHI,resolved,73579872,exact
-00-0038591,Mike Morris,DL,SEA,resolved,73484519,search+birth_year_off_by_one
+00-0038591,Mike Morris,DL,SEA,unresolved,,name_mismatch
 00-0038592,Colby Sorsdal,OL,NO,resolved,73676763,exact
 00-0038593,Olu Oluwatimi,OL,SEA,resolved,71393633,exact
 00-0038594,Darrell Luter Jr.,DB,LV,resolved,73646505,exact
@@ -1713,7 +1713,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038600,Owen Pappoe,LB,DET,resolved,65475141,exact
 00-0038601,Asim Richards,OL,NO,resolved,73650166,exact
 00-0038602,Chris Smith II,DB,NYJ,resolved,71521925,exact
-00-0038603,Rob Beal Jr.,DL,SF,resolved,69992330,search
+00-0038603,Rob Beal Jr.,DL,SF,unresolved,,name_mismatch
 00-0038604,Eric Scott Jr.,DB,DET,resolved,73677201,exact
 00-0038605,JL Skinner,DB,DEN,resolved,71594850,exact
 00-0038606,Parker Washington,WR,JAX,resolved,66812121,exact
@@ -1766,8 +1766,8 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038663,Starling Thomas V,DB,ARI,resolved,73661828,exact
 00-0038667,Elijah Cooks,WR,CAR,resolved_v1,74700086,exact
 00-0038668,Kaleb Hayes,DB,CHI,resolved,77134892,exact
-00-0038669,Dequan Jackson,LB,MIA,resolved,73677712,search
-00-0038670,Samuel Jackson,OL,NYJ,resolved,5852954,search
+00-0038669,Dequan Jackson,LB,MIA,unresolved,,name_mismatch
+00-0038670,Samuel Jackson,OL,NYJ,unresolved,,name_mismatch
 00-0038676,Richard Gouraige,OL,BUF,resolved,74822536,exact
 00-0038678,Jordan Mims,RB,PHI,resolved,74473360,exact
 00-0038679,Tyrell Shavers,WR,BUF,resolved,74333746,exact
@@ -1779,7 +1779,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038696,Keidron Smith,DB,CHI,resolved,77732053,exact
 00-0038703,Kendell Brooks,DB,TEN,resolved,74565050,exact
 00-0038705,Emari Demercado,RB,HOU,resolved,73708821,exact
-00-0038708,Jacob Slade,DL,PIT,unresolved,,birth_year_mismatch
+00-0038708,Jacob Slade,DL,PIT,unresolved,,name_mismatch
 00-0038710,Blake Whiteheart,TE,CLE,resolved,73582331,exact
 00-0038711,Mohamoud Diabate,LB,GB,resolved_v1,73524943,exact
 00-0038715,Ronnie Hickman Jr.,DB,CLE,resolved,73044483,exact
@@ -1788,7 +1788,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038719,Charlie Thomas,LB,CLE,resolved,73740471,american_football
 00-0038720,Julian Hill,TE,NE,resolved,74701229,american_football
 00-0038724,Ali Gaye,DL,HOU,resolved,65429771,exact+birth_year_off_by_one
-00-0038726,Jesse Matthews,WR,ATL,unresolved,,birth_year_mismatch
+00-0038726,Jesse Matthews,WR,ATL,unresolved,,name_mismatch
 00-0038727,Xazavian Valladay,RB,MIN,resolved,74817441,exact
 00-0038728,Jared Wayne,WR,MIA,resolved,74373071,exact
 00-0038729,Kilian Zierer,OL,JAX,resolved,76901453,exact
@@ -1833,7 +1833,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038823,Kaevon Merriweather,DB,JAX,resolved,72432108,exact
 00-0038824,Ryan Miller,WR,NE,resolved,75483609,position_word
 00-0038826,Raiqwon O'Neal,OL,ATL,resolved,74825243,exact
-00-0038828,Tanner Taula,TE,TB,unresolved,,no_football_category
+00-0038828,Tanner Taula,TE,TB,unresolved,,name_mismatch
 00-0038830,Kazmeir Allen,RB,WAS,resolved,73814519,exact
 00-0038832,Mason Brooks,OL,MIA,resolved,74742946,exact
 00-0038839,Mitchell Tinsley,WR,CIN,resolved,71704252,exact
@@ -1874,7 +1874,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0038939,Brodric Martin,DL,ARI,resolved,73566222,exact
 00-0038940,Tyler Lacy,DL,DET,resolved,73542293,exact
 00-0038941,Tyler Scott,WR,LA,resolved,72783753,american_football
-00-0038946,Cameron McCutcheon,DB,PIT,resolved,71525304,search+birth_year_off_by_one
+00-0038946,Cameron McCutcheon,DB,PIT,unresolved,,name_mismatch
 00-0038951,Sean Tucker,RB,TB,resolved,68894130,american_football
 00-0038953,Dylan Drummond,WR,ATL,resolved,74593375,exact
 00-0038956,Ekow Boye-Doe,DB,DET,resolved_v1,74755716,exact
@@ -1977,7 +1977,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039156,Julius Brents,DB,MIA,resolved,73056097,exact
 00-0039157,Cody Mauch,OL,TB,resolved,72005091,exact
 00-0039158,Blake Freeland,OL,NYJ,resolved,72006070,exact
-00-0039159,Gunnar Oakes,TE,DET,resolved,48848459,search
+00-0039159,Gunnar Oakes,TE,DET,unresolved,,name_mismatch
 00-0039163,C.J. Stroud,QB,HOU,resolved,66407728,exact
 00-0039164,Anthony Richardson,QB,IND,resolved_v1,69068718,exact
 00-0039165,Zach Charbonnet,RB,SEA,resolved,61645891,exact
@@ -2004,7 +2004,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039241,Beau Brade,DB,CIN,resolved,74387202,exact
 00-0039242,Corey Bullock,OL,CAR,resolved,79362144,exact
 00-0039244,Chris Collier,RB,LV,resolved,77930642,exact
-00-0039245,Ryan Cooper Jr.,DB,DET,resolved,78233553,search
+00-0039245,Ryan Cooper Jr.,DB,DET,unresolved,,name_mismatch
 00-0039246,Darrian Dalcourt,OL,NE,resolved,77065965,exact
 00-0039251,Julian Pearl,OL,PIT,resolved,76135641,exact
 00-0039259,Dayton Wade,WR,MIN,resolved,77065932,exact
@@ -2014,7 +2014,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039266,Kendall Milton,RB,CIN,resolved,66471930,exact
 00-0039267,Andre' Sam,DB,PHI,resolved,78547210,exact
 00-0039268,Peter Bowden,LS,LAC,resolved_v1,76869495,exact
-00-0039269,James Ester,OL,MIA,unresolved,,no_football_category
+00-0039269,James Ester,OL,MIA,unresolved,,name_mismatch
 00-0039271,Jarveon Howard,RB,BUF,resolved,77249718,exact
 00-0039272,Donovan Jennings,OL,GB,resolved,80872905,exact
 00-0039275,Messiah Swinson,TE,CLE,resolved,77790444,exact
@@ -2039,11 +2039,11 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039317,Ethan Driskell,OL,KC,resolved,77682964,exact
 00-0039318,Curtis Jacobs,LB,WAS,resolved,73781177,exact
 00-0039319,Fabien Lovett Sr.,DL,NE,resolved,76121037,exact
-00-0039322,D.J. Miller,DB,BUF,unresolved,,birth_year_mismatch
+00-0039322,D.J. Miller,DB,BUF,unresolved,,name_mismatch
 00-0039323,Ryan Rehkow,P,CIN,resolved,76301129,exact
 00-0039324,Christian Roland-Wallace,DB,KC,resolved,76926255,exact
 00-0039325,Carson Steele,RB,PHI,resolved,72218007,exact
-00-0039329,Julian Hicks,WR,SEA,unresolved,,birth_year_mismatch
+00-0039329,Julian Hicks,WR,SEA,unresolved,,name_mismatch
 00-0039331,Emory Jones,QB,ATL,resolved,65904325,exact
 00-0039332,C.J. Ravenell,DL,CAR,resolved,79367736,exact
 00-0039333,Brandon Codrington,DB,SF,resolved,77731497,exact
@@ -2143,7 +2143,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039430,James Williams,LB,TEN,resolved,74863402,search
 00-0039431,Jowon Briggs,DL,NYJ,resolved,76754450,exact
 00-0039432,Justin Rogers,DL,PHI,resolved,76139168,search
-00-0039433,Marcus Harris,DL,KC,resolved,79813804,search+birth_year_off_by_one
+00-0039433,Marcus Harris,DL,KC,resolved,76139561,search
 00-0039434,LaDarius Henderson,OL,IND,resolved,74718894,exact
 00-0039435,Tatum Bethune,LB,TEN,resolved,76183571,exact
 00-0039436,Jaylen Harrell,LB,TEN,resolved,75495781,exact
@@ -2174,7 +2174,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039471,Frank Gore Jr.,RB,BUF,resolved,69280907,exact
 00-0039472,Mike Edwards,OL,BUF,unresolved,,birth_year_mismatch
 00-0039473,Xavier Johnson,WR,CIN,resolved,73851634,american_football
-00-0039474,Lawrence Keys,WR,DET,unresolved,,birth_year_mismatch
+00-0039474,Lawrence Keys,WR,DET,unresolved,,name_mismatch
 00-0039475,Keni-H Lovely,DB,JAX,resolved,80853525,exact
 00-0039477,Jack Browning,P,MIA,resolved_v1,78503301,exact
 00-0039480,Jordan Colbert,DB,MIA,resolved,80871617,exact
@@ -2200,7 +2200,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039512,Javion Cohen,OL,CLE,resolved,75391418,exact
 00-0039513,Chris Edmonds,DB,CLE,resolved,78105889,search
 00-0039515,Winston Reid,LB,CLE,resolved,77872487,american_football
-00-0039517,Lorenzo Thompson,OL,CLE,unresolved,,birth_year_mismatch
+00-0039517,Lorenzo Thompson,OL,CLE,unresolved,,name_mismatch
 00-0039518,Treyton Welch,TE,NO,resolved,78042296,exact
 00-0039521,Xavier Weaver,WR,ARI,resolved,74784766,exact
 00-0039526,Emany Johnson,LB,CIN,resolved,84610732,exact
@@ -2213,9 +2213,9 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039548,Ron Stone Jr.,LB,DEN,unresolved,,birth_year_mismatch
 00-0039550,Shawn Bowman,TE,ARI,resolved_v1,84510095,american_football
 00-0039552,Joshua Cephus,WR,JAX,resolved,76183762,exact
-00-0039555,Steven Jones,OL,PIT,resolved,70454354,search+birth_year_off_by_one
+00-0039555,Steven Jones,OL,PIT,unresolved,,birth_year_mismatch
 00-0039562,David White,WR,BUF,unresolved,,birth_year_mismatch
-00-0039564,Jaylon Allen,DL,SF,unresolved,,birth_year_mismatch
+00-0039564,Jaylon Allen,DL,SF,unresolved,,name_mismatch
 00-0039565,Levelle Bailey,LB,DEN,resolved_v1,77717284,exact
 00-0039566,Omar Brown,DB,GB,resolved,78730924,search
 00-0039567,Nik Constantinou,P,CLE,resolved_v1,76796379,exact
@@ -2242,12 +2242,12 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039622,Isaiah Stalbird,LB,NO,resolved,77872845,exact
 00-0039623,Mason Tipton,WR,NO,resolved_v1,77609245,exact
 00-0039624,Kyle Hergel,OL,BAL,resolved,77697398,exact
-00-0039626,Cole Burgess,WR,PIT,unresolved,,birth_year_mismatch
+00-0039626,Cole Burgess,WR,PIT,unresolved,,name_mismatch
 00-0039631,Cam Grandy,TE,CIN,resolved,78309284,exact+birth_year_off_by_one
 00-0039632,PJ Jules,DB,CIN,resolved,80869953,exact
 00-0039634,Austin McNamara,P,NYJ,resolved_v1,76347661,exact
 00-0039637,Maema Njongmeta,LB,JAX,resolved,74674134,exact
-00-0039638,Lance Robinson,DB,CIN,resolved,78546318,search+birth_year_off_by_one
+00-0039638,Lance Robinson,DB,CIN,unresolved,,birth_year_mismatch
 00-0039644,Isaiah Iton,DL,NE,resolved,78839634,exact
 00-0039646,Gabe Jeudy-Lally,DB,TEN,resolved,77233694,exact
 00-0039648,David Martin-Robinson,TE,TEN,resolved,77696879,exact
@@ -2257,19 +2257,19 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039655,Karsen Barnhart,OL,GB,resolved,75442663,exact
 00-0039660,Thomas Harper,DB,DET,resolved,77739115,american_football
 00-0039664,Jaylen Johnson,WR,LAC,resolved,78213861,american_football
-00-0039669,Tyler McLellan,OL,TB,unresolved,,birth_year_mismatch
+00-0039669,Tyler McLellan,OL,TB,unresolved,,name_mismatch
 00-0039670,Tre'Mon Morris-Brash,LB,LAC,resolved,77711584,exact
-00-0039675,Bucky Williams,OL,CLE,resolved_v1,68945005,search+birth_year_off_by_one
+00-0039675,Bucky Williams,OL,CLE,unresolved,,name_mismatch
 00-0039676,Chigozie Anusiem,DB,LV,resolved,78353624,exact
 00-0039677,Sam Hartman,QB,WAS,resolved_v1,69138999,exact
-00-0039679,Ben Nikkel,WR,IND,resolved,72783753,search
+00-0039679,Ben Nikkel,WR,IND,unresolved,,birth_year_mismatch
 00-0039681,Tyler Owens,DB,WAS,resolved,76227050,exact
-00-0039682,Norell Pollard,DL,WAS,resolved,74891300,search
-00-0039684,Michael Wiley,RB,TB,resolved,75942022,search+birth_year_off_by_one
+00-0039682,Norell Pollard,DL,WAS,unresolved,,name_mismatch
+00-0039684,Michael Wiley,RB,TB,unresolved,,birth_year_mismatch
 00-0039685,A.J. Woods,DB,LV,resolved,79245147,search
 00-0039686,Colson Yankoff,TE,WAS,resolved,77732303,exact
 00-0039692,Dell Pettus,DB,NE,resolved,77702961,exact
-00-0039694,Mikey Victor,DB,PIT,unresolved,,no_football_category
+00-0039694,Mikey Victor,DB,PIT,unresolved,,name_mismatch
 00-0039696,Evan Anderson,DL,SF,resolved,77993274,exact
 00-0039697,Jaylen Mahoney,DB,PHI,resolved,77993443,exact
 00-0039699,Tanner Mordecai,QB,SF,resolved,68795723,exact
@@ -2277,7 +2277,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039701,Terique Owens,WR,SF,resolved,76859437,exact
 00-0039702,Mason Pline,TE,KC,resolved_v1,83493288,exact
 00-0039703,Cody Schrader,RB,DEN,resolved,75225212,exact
-00-0039704,Matthew Cindric,OL,ATL,unresolved,,no_football_category
+00-0039704,Matthew Cindric,OL,ATL,unresolved,,name_mismatch
 00-0039705,K.J. Cloyd,LB,NYG,resolved_v1,78570469,search
 00-0039707,Dallas Gant,LB,PHI,resolved_v1,74636697,exact
 00-0039710,Jeshaun Jones,WR,MIN,resolved_v1,75430641,exact
@@ -2324,7 +2324,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039775,Elias Neal,LB,NE,resolved,77731966,exact
 00-0039776,Jaylen McCollough,DB,LA,resolved,77653068,exact
 00-0039780,Cam Lampkin,DB,LA,resolved,77872685,exact
-00-0039782,Neal Johnson,TE,NYJ,unresolved,,birth_year_mismatch
+00-0039782,Neal Johnson,TE,NYJ,unresolved,,name_mismatch
 00-0039783,Anthony Goodlow,DL,LV,resolved_v1,81139063,exact
 00-0039784,Justin Dedich,OL,LA,resolved,77874549,exact
 00-0039789,Qwan'tez Stiggers,DB,NYJ,resolved,74516578,exact
@@ -2341,7 +2341,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039800,DJ James,DB,NYG,resolved,73706619,exact
 00-0039801,Devin Leary,QB,BAL,resolved,68912686,exact
 00-0039802,Jaylen Key,DB,CIN,resolved,76306097,exact
-00-0039805,Jason Maitre,DB,MIA,unresolved,,no_football_category
+00-0039805,Jason Maitre,DB,MIA,unresolved,,name_mismatch
 00-0039807,Max Melton,DB,ARI,resolved,73725043,exact
 00-0039808,Isaiah Adams,OL,ARI,resolved,75914104,exact
 00-0039809,Jonah Elliss,LB,DEN,resolved_v1,74726469,exact
@@ -2457,9 +2457,9 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0039935,Denzel Daxon,DL,ARI,resolved_v1,78566018,exact
 00-0039936,Thomas Yassmin,TE,GB,resolved,76010944,exact
 00-0039938,David Olajiga,DL,BAL,resolved_v1,77264214,exact
-00-0039941,Geor'Quarius Spivey,TE,KC,unresolved,,birth_year_mismatch
+00-0039941,Geor'Quarius Spivey,TE,KC,unresolved,,name_mismatch
 00-0039944,Jamie Sheriff,LB,SEA,resolved,77738894,exact
-00-0039946,Kyon Barrs,DL,CAR,unresolved,,birth_year_mismatch
+00-0039946,Kyon Barrs,DL,CAR,unresolved,,name_mismatch
 00-0039956,Elliott Brown,LB,ARI,resolved,80746106,american_football
 00-0039957,Ajou Ajou,WR,IND,resolved,77396694,exact
 00-0039958,Jack Wilson,OL,IND,resolved_v1,79341411,position_word
@@ -2482,23 +2482,23 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040020,Micah Robinson,DB,TEN,resolved_v1,79814754,exact
 00-0040021,Phil Mafah,RB,NYG,resolved,75296593,exact
 00-0040022,Tommy Akingbesote,DL,NE,resolved,79814838,exact
-00-0040023,John Williams,OL,GB,resolved_v1,68945005,search+birth_year_off_by_one
+00-0040023,John Williams,OL,GB,unresolved,,birth_year_mismatch
 00-0040024,Darius Cooper,WR,PHI,resolved,80682065,exact
-00-0040025,Lance Dixon,LB,PHI,resolved,62805667,search+birth_year_off_by_one
+00-0040025,Lance Dixon,LB,PHI,unresolved,,name_mismatch
 00-0040026,Maxen Hook,DB,SEA,resolved,79099353,exact
 00-0040027,Brandon Johnson,DB,TB,resolved,81885090,position_word
 00-0040028,Montrell Johnson Jr.,RB,CAR,resolved_v1,73748967,exact
-00-0040029,BJ Mayes,DB,IND,resolved,68802385,search
-00-0040030,Taylor Morin,WR,PHI,resolved,62106104,search
+00-0040029,BJ Mayes,DB,IND,unresolved,,name_mismatch
+00-0040030,Taylor Morin,WR,PHI,unresolved,,name_mismatch
 00-0040031,Hollin Pierce,OL,PHI,resolved,78366079,exact
 00-0040032,ShunDerrick Powell,RB,PHI,resolved,79875861,exact
 00-0040033,Johnathan Baldwin,DB,GB,resolved,82001370,exact
 00-0040034,Brant Banks,OL,NYJ,resolved,81053795,exact
-00-0040036,Tyler Cooper,OL,ARI,resolved,71440691,search
+00-0040036,Tyler Cooper,OL,ARI,unresolved,,name_mismatch
 00-0040037,Jamon Johnson,LB,MIA,resolved,72154134,exact
-00-0040038,Tyron Herring,DB,GB,resolved,76173697,search
+00-0040038,Tyron Herring,DB,GB,unresolved,,name_mismatch
 00-0040039,Amar Johnson,RB,LAC,resolved,81324210,exact
-00-0040040,J.J. Lippe,OL,GB,resolved,49248,search
+00-0040040,J.J. Lippe,OL,GB,unresolved,,name_mismatch
 00-0040041,Nazir Stackhouse,DL,TEN,resolved,72680424,exact
 00-0040043,Justin Barron,LB,DAL,resolved,78970474,american_football
 00-0040044,Zion Childress,DB,LAC,resolved,80612157,exact
@@ -2510,7 +2510,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040051,Mike Smith Jr.,DB,DAL,resolved,84192371,position_word
 00-0040052,Zy Alexander,DB,BUF,resolved,77351145,exact
 00-0040053,Tyrone Broden,WR,SEA,resolved_v1,80140964,exact
-00-0040054,Seth Coleman-Lyles,DL,MIA,unresolved,,birth_year_mismatch
+00-0040054,Seth Coleman-Lyles,DL,MIA,unresolved,,name_mismatch
 00-0040055,Jalan Gaines,DL,SEA,resolved,83340126,exact
 00-0040056,Jared Ivey,LB,ATL,resolved,78059918,exact
 00-0040058,Nick Kallerup,TE,SEA,resolved_v1,80872984,exact
@@ -2518,7 +2518,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040060,Marshall Lang,TE,MIN,unresolved,,birth_year_mismatch
 00-0040061,Connor O'Toole,LB,SEA,resolved,80872082,american_football
 00-0040063,J.R. Singleton,DL,KC,resolved,82156404,search
-00-0040064,Wy'Kevious Thomas,DL,SEA,resolved,79973493,search
+00-0040064,Wy'Kevious Thomas,DL,SEA,unresolved,,name_mismatch
 00-0040065,Isas Waxter,DB,LAC,resolved,82082026,exact
 00-0040066,Jackson Woodard,LB,MIA,resolved,77763971,exact
 00-0040067,Jacardia Wright,RB,SEA,resolved,81139054,exact
@@ -2538,33 +2538,33 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040081,Jake Briningstool,TE,KC,resolved,71890155,exact
 00-0040082,Will Brooks,DB,TB,resolved_v1,78156888,american_football
 00-0040083,Dalton Cooper,OL,GB,resolved,78936890,exact
-00-0040084,Jacobe Covington,DB,KC,unresolved,,no_football_category
-00-0040086,Mac Dalena,WR,SEA,resolved,79815754,search
+00-0040084,Jacobe Covington,DB,KC,unresolved,,name_mismatch
+00-0040086,Mac Dalena,WR,SEA,unresolved,,name_mismatch
 00-0040087,Brandon George,LB,PHI,resolved,79755808,exact
 00-0040088,Coziah Izzard,DL,CLE,resolved,80943431,exact
 00-0040089,Kevin Knowles,DB,TB,resolved,80938880,exact
-00-0040091,Glendon Miller,DB,KC,unresolved,,no_football_category
+00-0040091,Glendon Miller,DB,KC,unresolved,,name_mismatch
 00-0040092,Esa Pole,OL,WAS,resolved,79719236,exact
 00-0040093,Melvin Smith Jr.,DB,KC,resolved,80942492,american_football
 00-0040094,Tre Watson,TE,MIA,resolved,81053158,exact
-00-0040095,Elijah Young,RB,BUF,resolved,78040167,search
+00-0040095,Elijah Young,RB,BUF,unresolved,,name_mismatch
 00-0040096,Jahmal Banks,WR,BAL,resolved,72819809,exact
 00-0040098,Gerad Lichtenhan,OL,BAL,resolved,78610357,search
 00-0040099,Xavier Guillory,WR,CLE,resolved,79755803,exact
 00-0040100,Jay Higgins,LB,BAL,resolved_v1,75432721,exact
-00-0040101,Reid Holskey,OL,IND,resolved,82385065,search
+00-0040101,Reid Holskey,OL,IND,unresolved,,name_mismatch
 00-0040103,Desmond Igbinosun,DB,BAL,resolved,73843361,search
 00-0040104,Keondre Jackson,DB,BAL,resolved,81318249,exact
-00-0040105,Jayson Jones,DL,TB,unresolved,,birth_year_mismatch
+00-0040105,Jayson Jones,DL,TB,unresolved,,name_mismatch
 00-0040106,Reuben Lowery,DB,IND,resolved,80764639,exact
 00-0040108,Chandler Martin,LB,NYG,resolved,78211897,exact
 00-0040110,Jared Penning,OL,BAL,resolved,81614290,exact
-00-0040112,Marquise Robinson,DB,BAL,unresolved,,birth_year_mismatch
+00-0040112,Marquise Robinson,DB,BAL,unresolved,,name_mismatch
 00-0040114,James Burnip,P,NO,resolved_v1,76111775,exact
 00-0040115,Paris Shand,DL,BUF,resolved,77351190,exact
 00-0040116,Josh Simmons,OL,KC,resolved_v1,75288957,exact
 00-0040118,Cooper McDonald,LB,KC,resolved,80841789,exact
-00-0040119,Major Williams,DB,KC,resolved_v1,68945005,search
+00-0040119,Major Williams,DB,KC,resolved,83984337,search
 00-0040120,Jimmy Holiday,WR,KC,resolved,81054228,american_football
 00-0040122,Ashton Jeanty,RB,LV,resolved,74892367,exact
 00-0040123,Armand Membou,OL,NYJ,resolved,78366073,exact
@@ -2651,7 +2651,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040204,Jaylen Reed,DB,NE,resolved_v1,77999748,exact
 00-0040205,Kalel Mullings,RB,TEN,resolved_v1,75041228,exact
 00-0040206,Riley Leonard,QB,IND,resolved,72183874,exact
-00-0040207,Tim Smith,DL,IND,resolved_v1,69474263,search+birth_year_off_by_one
+00-0040207,Tim Smith,DL,IND,unresolved,,name_mismatch
 00-0040208,Tahj Brooks,RB,CIN,resolved_v1,75020369,exact
 00-0040209,Jalen McLeod,LB,JAX,resolved,78548645,exact
 00-0040210,Luke Newman,OL,CHI,resolved,79814002,exact
@@ -2699,42 +2699,42 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040252,Kobee Minor,DB,NE,resolved,79814941,exact
 00-0040253,Maximilian Mang,TE,NYG,resolved,79980570,exact
 00-0040255,Adin Huntington,DL,CLE,resolved,80829704,exact
-00-0040256,Jason Ivey,OL,CLE,unresolved,,infobox_not_nfl
+00-0040256,Jason Ivey,OL,CLE,unresolved,,name_mismatch
 00-0040257,LaMareon James,DB,NYG,resolved_v1,80017847,exact
 00-0040258,Dom Jones,DB,CLE,resolved,80829761,exact
 00-0040259,Gage Larvadain,WR,BAL,resolved,79490930,exact
 00-0040260,Ahmani Marshall,RB,CAR,resolved,81437876,exact
 00-0040261,Easton Mascarenas-Arnold,LB,CLE,resolved,79889280,exact
 00-0040263,Donovan McMillon,DB,CLE,resolved,80857376,exact
-00-0040264,Justin Osborne,OL,CLE,unresolved,,birth_year_mismatch
+00-0040264,Justin Osborne,OL,CLE,unresolved,,name_mismatch
 00-0040265,Ja'Seem Reed,WR,CAR,resolved,81773249,search
 00-0040266,Dartanyan Tinsley,OL,CLE,resolved_v1,80693332,exact
 00-0040268,Major Burns,DB,MIA,resolved,75029866,exact
-00-0040269,Xavier Carlton,LB,CHI,unresolved,,birth_year_mismatch
+00-0040269,Xavier Carlton,LB,CHI,unresolved,,name_mismatch
 00-0040270,Power Echols,LB,SEA,resolved,78792026,exact
 00-0040271,Luke Elkin,LS,LV,resolved_v1,79951574,exact
-00-0040272,Deion Hankins,RB,CHI,unresolved,,birth_year_mismatch
+00-0040272,Deion Hankins,RB,CHI,unresolved,,name_mismatch
 00-0040273,Tysheem Johnson,DB,SEA,resolved,78220793,exact
 00-0040275,JP Richardson,WR,CHI,resolved,81515404,exact
-00-0040276,Jereme Robinson,DL,PHI,resolved,78101377,search
+00-0040276,Jereme Robinson,DL,PHI,unresolved,,name_mismatch
 00-0040277,Jahdae Walker,WR,CHI,resolved,80827147,exact
-00-0040278,JaTravis Broughton,DB,CAR,unresolved,,no_football_category
+00-0040278,JaTravis Broughton,DB,CAR,unresolved,,name_mismatch
 00-0040279,Ryan Fitzgerald,K,CAR,resolved,78384211,american_football
 00-0040281,Jacolby George,WR,CAR,resolved,78431164,exact
-00-0040282,Isaac Gifford,DB,CAR,resolved,50637134,search
+00-0040282,Isaac Gifford,DB,CAR,unresolved,,name_mismatch
 00-0040283,Jared Harrison-Hunte,DL,ARI,resolved,79255923,exact
-00-0040284,Jack Henderson,DB,PIT,resolved_v1,69687336,search+birth_year_off_by_one
+00-0040284,Jack Henderson,DB,PIT,unresolved,,name_mismatch
 00-0040285,Kobe Hudson,WR,CAR,resolved_v1,77882817,exact
 00-0040286,Luke Kandra,OL,CAR,resolved,79380521,exact
-00-0040287,Steven Losoya,OL,CAR,unresolved,,infobox_not_nfl
-00-0040288,Kayron Lynch-Adams,RB,CAR,unresolved,,no_football_category
+00-0040287,Steven Losoya,OL,CAR,unresolved,,name_mismatch
+00-0040288,Kayron Lynch-Adams,RB,CAR,unresolved,,name_mismatch
 00-0040289,Bam Martin-Scott,LB,CAR,resolved,79037556,exact
-00-0040292,Bryce Pierre,TE,CAR,resolved_v1,62643161,search
+00-0040292,Bryce Pierre,TE,CAR,unresolved,,birth_year_mismatch
 00-0040293,Michael Reid,DB,NO,resolved,84101758,american_football
-00-0040294,Michael Tarquin,OL,CAR,unresolved,,no_football_category
+00-0040294,Michael Tarquin,OL,CAR,unresolved,,name_mismatch
 00-0040295,Trevian Thomas,DB,JAX,resolved,81232713,exact
 00-0040296,Corey Thornton,DB,TEN,resolved,80823399,exact
-00-0040297,BJ Adams,DB,MIA,resolved_v1,25661865,search
+00-0040297,BJ Adams,DB,MIA,unresolved,,name_mismatch
 00-0040298,Andrew Armstrong,WR,KC,resolved,73770673,american_football
 00-0040299,Eugene Asante,LB,SF,resolved,74878387,exact+birth_year_off_by_one
 00-0040301,Jalin Conyers,TE,MIA,resolved,78324595,exact
@@ -2751,9 +2751,9 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040315,Ja'Corey Brooks,WR,WAS,resolved_v1,69726657,exact
 00-0040317,Jacoby Jones,WR,WAS,resolved,81575853,search
 00-0040318,Ale Kaho,LB,WAS,resolved,80842014,exact
-00-0040319,Robert McDaniel,DB,TB,unresolved,,birth_year_mismatch
+00-0040319,Robert McDaniel,DB,TB,unresolved,,name_mismatch
 00-0040320,Timothy McKay,OL,JAX,resolved,80706746,american_football
-00-0040322,Car'lin Vigers,DB,PIT,unresolved,,birth_year_mismatch
+00-0040322,Car'lin Vigers,DB,PIT,unresolved,,name_mismatch
 00-0040323,Chandler Brayboy,WR,NE,resolved,80841588,exact
 00-0040324,Cam Camper,WR,NYJ,resolved,76020522,exact
 00-0040325,James Carpenter,DL,JAX,resolved,24186609,search
@@ -2764,7 +2764,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040330,Seth Henigan,QB,IND,resolved_v1,68893907,exact
 00-0040331,Patrick Herbert,TE,LAC,resolved_v1,80910947,american_football
 00-0040332,Ja'Quinden Jackson,RB,PHI,resolved_v1,74838567,exact
-00-0040334,Darius Lassiter,WR,JAX,resolved,8042654,search
+00-0040334,Darius Lassiter,WR,JAX,unresolved,,name_mismatch
 00-0040336,Jabbar Muhammad,DB,JAX,resolved,75441146,exact
 00-0040337,Eli Pancol,WR,DEN,resolved,79821452,exact
 00-0040338,Keivie Rose,DL,JAX,resolved_v1,80869518,exact
@@ -2774,16 +2774,16 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040342,Danny Striggow,DL,JAX,resolved,79078971,exact
 00-0040343,Aydan White,DB,JAX,resolved,73188307,exact
 00-0040344,Sal Wormley,OL,JAX,resolved,80917996,exact
-00-0040345,Devonta Davis,DL,IND,resolved,61908371,search
-00-0040346,Solomon DeShields,LB,IND,resolved_v1,1978251,search
+00-0040345,Devonta Davis,DL,IND,unresolved,,name_mismatch
+00-0040346,Solomon DeShields,LB,IND,unresolved,,name_mismatch
 00-0040347,Johnathan Edwards,DB,IND,resolved,80871703,american_football
 00-0040348,Joe Evans,DL,PHI,resolved,75821569,american_football
-00-0040349,Marshall Foerner,OL,TB,unresolved,,no_football_category
+00-0040349,Marshall Foerner,OL,TB,unresolved,,name_mismatch
 00-0040350,Tyler Kahmann,WR,IND,resolved,83517658,exact
-00-0040351,Desmond Little,DL,IND,resolved,1474449,search
+00-0040351,Desmond Little,DL,IND,unresolved,,name_mismatch
 00-0040352,Coleman Owen,WR,GB,resolved,80938079,exact
-00-0040353,Landon Parker,WR,IND,resolved,48820271,search
-00-0040354,Blayne Taylor,WR,IND,resolved,37743972,search
+00-0040353,Landon Parker,WR,IND,unresolved,,name_mismatch
+00-0040354,Blayne Taylor,WR,IND,unresolved,,name_mismatch
 00-0040355,Ladarius Tennison,DB,IND,resolved,84729177,exact
 00-0040356,Maddux Trujillo,K,BUF,resolved_v1,79932227,exact
 00-0040357,Trey Washington,DB,IND,resolved,80919983,exact
@@ -2791,23 +2791,23 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040361,Stephen Gosnell,WR,BUF,resolved_v1,81378750,exact
 00-0040362,Keonta Jenkins,LB,BUF,resolved,81072646,exact
 00-0040363,Keleki Latu,TE,BUF,resolved_v1,81608295,exact
-00-0040364,Wande Owens,DB,BUF,unresolved,,no_football_category
+00-0040364,Wande Owens,DB,BUF,unresolved,,name_mismatch
 00-0040365,Daryl Porter,DB,PIT,resolved,79815754,search
 00-0040366,Hal Presley,WR,TEN,resolved,80939420,exact+birth_year_off_by_one
-00-0040367,Rush Reimer,OL,BUF,resolved,76056020,search
+00-0040367,Rush Reimer,OL,BUF,unresolved,,name_mismatch
 00-0040368,Quali Conley,RB,CIN,resolved_v1,83563845,exact
 00-0040369,Howard Cross III,DL,CIN,resolved,75089710,exact
 00-0040370,Caleb Etienne,OL,MIN,resolved_v1,78529319,exact
 00-0040371,Eric Gregory,DL,NE,resolved,78921814,american_football
 00-0040372,Bralyn Lux,DB,CIN,resolved,81894703,exact
-00-0040373,Jamoi Mayes,WR,CIN,unresolved,,no_football_category
+00-0040373,Jamoi Mayes,WR,CIN,unresolved,,name_mismatch
 00-0040374,Seth McLaughlin,OL,DET,resolved,75837358,exact
 00-0040375,Jordan Moore,WR,CIN,resolved,77019246,american_football
 00-0040376,Rashod Owens,WR,CIN,resolved,79821222,exact
 00-0040378,Payton Thorne,QB,CIN,resolved,68923204,exact
 00-0040379,William Wagner,LS,CIN,resolved,79809794,position_word
 00-0040380,Jeremiah Byers,OL,CLE,resolved,81813117,exact
-00-0040381,Oscar Cardenas,TE,ARI,unresolved,,no_football_category
+00-0040381,Oscar Cardenas,TE,ARI,unresolved,,name_mismatch
 00-0040382,Josh Fryar,OL,ARI,resolved,75437904,exact
 00-0040383,Bryson Green,WR,ARI,resolved_v1,79837678,exact
 00-0040384,Elijah Simmons,DL,TB,resolved,79255898,exact
@@ -2815,9 +2815,9 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040388,Jakobie Keeney-James,WR,PIT,resolved,82026810,exact
 00-0040389,Ian Kennelly,DB,DET,resolved,80706691,exact
 00-0040390,Jackson Meeks,TE,DET,resolved,78125545,exact
-00-0040391,Mason Miller,OL,DET,unresolved,,birth_year_mismatch
+00-0040391,Mason Miller,OL,DET,unresolved,,name_mismatch
 00-0040392,Caden Prieskorn,TE,CIN,resolved,75681304,exact
-00-0040393,Kye Robichaux,RB,DET,resolved,82094644,search
+00-0040393,Kye Robichaux,RB,DET,unresolved,,name_mismatch
 00-0040394,Anthony Tyus III,RB,CAR,resolved,79854642,exact
 00-0040395,Jared Bartlett,LB,JAX,resolved,81559482,exact
 00-0040396,Dean Clark,DB,PHI,resolved,81139113,american_football
@@ -2826,7 +2826,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040400,Donovan Edwards,RB,MIA,resolved,68644586,exact
 00-0040401,Gus Hartwig,OL,ATL,resolved,77341433,exact
 00-0040402,Dymere Miller,WR,NYJ,resolved_v1,84048432,exact
-00-0040403,Fatorma Mulbah,DL,MIA,unresolved,,no_football_category
+00-0040403,Fatorma Mulbah,DL,MIA,unresolved,,name_mismatch
 00-0040404,Payton Page,DL,NYJ,resolved,80723430,exact
 00-0040405,Jamaal Pritchett,WR,NYJ,resolved,78914992,exact
 00-0040406,Quentin Skinner,WR,PHI,resolved,80803936,american_football
@@ -2842,13 +2842,13 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040416,John Bullock,LB,TB,resolved,80855551,american_football
 00-0040417,Benjamin Chukwuma,OL,TB,resolved,80612135,exact
 00-0040419,Garrett Greene,WR,TB,resolved,74898093,exact
-00-0040420,Nash Hutmacher,OL,TB,unresolved,,no_football_category
+00-0040420,Nash Hutmacher,OL,TB,unresolved,,name_mismatch
 00-0040422,Jake Majors,OL,PHI,resolved,76934404,exact
-00-0040423,Roman Parodie,DB,TB,unresolved,,no_football_category
-00-0040424,Warren Peeples,DL,TB,resolved_v1,706780,search
+00-0040423,Roman Parodie,DB,TB,unresolved,,name_mismatch
+00-0040424,Warren Peeples,DL,TB,unresolved,,name_mismatch
 00-0040425,JJ Roberts,DB,TB,resolved,79783363,search
 00-0040426,Shilo Sanders,DB,TB,resolved,74840267,exact
-00-0040427,Ben Scott,OL,TB,resolved,72783753,search
+00-0040427,Ben Scott,OL,TB,unresolved,,name_mismatch
 00-0040428,Desmond Watson,DL,TB,unresolved,,birth_year_mismatch
 00-0040429,Josh Williams,RB,TB,resolved,79219832,position_word+birth_year_off_by_one
 00-0040430,Jordan Bly,WR,NYG,resolved,80693585,exact
@@ -2858,13 +2858,13 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040435,O'Donnell Fortune,DB,NYG,resolved,79079824,exact
 00-0040437,Makari Paige,DB,NYG,resolved,74808764,exact
 00-0040438,Antwane Wells Jr.,WR,ATL,resolved,71758621,exact
-00-0040439,Jaison Williams,OL,NYG,unresolved,,no_football_category
+00-0040439,Jaison Williams,OL,NYG,unresolved,,name_mismatch
 00-0040442,Marques Cox,OL,MIA,resolved,82384983,exact
-00-0040443,Joaquin Davis,WR,MIN,resolved,71676219,search+birth_year_off_by_one
+00-0040443,Joaquin Davis,WR,MIN,unresolved,,name_mismatch
 00-0040445,Courtney Jackson,WR,TEN,resolved,81606516,exact
 00-0040446,Joseph Michalski,OL,NE,resolved,79817177,search
 00-0040447,Jerjuan Newton,WR,DEN,resolved,78953528,exact
-00-0040448,Joshua Pickett,DB,DEN,resolved,45032079,search
+00-0040448,Joshua Pickett,DB,DEN,unresolved,,name_mismatch
 00-0040449,Karene Reid,LB,DEN,resolved,74606030,exact
 00-0040450,Jaden Robinson,DB,NYG,resolved,81851243,exact
 00-0040451,Xavier Truss,OL,CLE,resolved,71779511,exact
@@ -2875,35 +2875,35 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040456,Da'Quan Felton,WR,NYG,resolved,80736521,exact
 00-0040457,Jermaine Terry,TE,CLE,resolved,80085029,search
 00-0040458,TeRah Edwards,DL,CAR,resolved_v1,84102209,exact
-00-0040459,Josh Fuga,DL,LAC,unresolved,,no_football_category
+00-0040459,Josh Fuga,DL,LAC,unresolved,,name_mismatch
 00-0040460,Marlowe Wax,LB,LAC,resolved,79838056,exact
 00-0040461,Luke Grimm,WR,LAC,resolved_v1,74640298,exact
 00-0040462,Savion Washington,OL,LAC,resolved,81584627,exact
 00-0040463,Kylan Guidry,LB,LAC,resolved,84424841,exact
 00-0040464,DJ Uiagalelei,QB,LAC,resolved_v1,62644351,exact
-00-0040465,Corey Stewart,OL,LAC,resolved_v1,47801427,search
+00-0040465,Corey Stewart,OL,LAC,unresolved,,name_mismatch
 00-0040466,Raheim Sanders,RB,CLE,resolved,71713219,exact
 00-0040467,Josh Kaltenberger,OL,LAC,resolved_v1,81798506,exact
 00-0040468,Eric Rogers,DB,LAC,resolved,80872726,position_word
 00-0040469,Stevo Klotz,TE,LAC,resolved,79838042,exact
 00-0040470,Jordan Oladokun,DB,LAC,resolved,80589331,exact
 00-0040471,Nikko Reed,DB,NYG,resolved,80596611,exact
-00-0040472,Garmon Randolph,LB,CIN,unresolved,,birth_year_mismatch
+00-0040472,Garmon Randolph,LB,CIN,unresolved,,name_mismatch
 00-0040473,Myles Purchase,DB,LAC,resolved,78280372,exact
-00-0040474,Jaylen Jones,DB,LAC,resolved,61570445,search
+00-0040474,Jaylen Jones,DB,LAC,unresolved,,name_mismatch
 00-0040475,Nash Jones,OL,DEN,resolved,82385065,exact
 00-0040476,Ulysses Bentley IV,RB,CLE,resolved_v1,79237182,exact
-00-0040477,Anthony Booker,DL,LV,resolved,2130120,search
+00-0040477,Anthony Booker,DL,LV,unresolved,,name_mismatch
 00-0040479,Hudson Clark,DB,ARI,resolved,77337753,exact
 00-0040481,Mello Dotson,DB,CAR,resolved_v1,78324348,exact
-00-0040483,Jarrod Hufford,OL,LV,unresolved,,infobox_not_nfl
+00-0040483,Jarrod Hufford,OL,LV,unresolved,,name_mismatch
 00-0040484,John Humphrey,DB,LV,resolved,79889347,american_football
 00-0040485,Matt Jones,LB,LV,resolved_v1,1828580,search
 00-0040486,Jah Joyner,DL,SF,resolved,77815970,exact
-00-0040487,Treven Ma'ae,DL,LV,unresolved,,birth_year_mismatch
+00-0040487,Treven Ma'ae,DL,LV,unresolved,,name_mismatch
 00-0040488,Carter Runyon,TE,LV,resolved_v1,81200470,exact
 00-0040489,Greedy Vance,DB,LV,resolved,79889226,exact
-00-0040491,Parker Clements,OL,LV,resolved,77632468,search
+00-0040491,Parker Clements,OL,LV,unresolved,,name_mismatch
 00-0040492,Tyler Batty,LB,MIN,resolved,76383524,exact
 00-0040493,Silas Bolden,WR,HOU,resolved,74498571,exact
 00-0040494,Max Brosmer,QB,MIN,resolved,75630419,exact
@@ -2914,16 +2914,16 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040499,Keenan Garber,DB,NYJ,resolved,81250583,exact
 00-0040500,Joe Huber,OL,MIN,resolved,79737088,exact
 00-0040501,Austin Keys,LB,WAS,resolved,79821705,exact
-00-0040502,Robert Lewis,WR,MIN,resolved,21860874,search
+00-0040502,Robert Lewis,WR,MIN,unresolved,,name_mismatch
 00-0040503,Dorian Mausi,LB,TEN,resolved,79821715,exact
 00-0040504,Bryson Nesbit,TE,MIN,resolved,74398528,exact
 00-0040505,Mishael Powell,DB,MIN,resolved,75746294,exact
 00-0040506,Myles Price,WR,MIN,resolved_v1,80771044,exact
 00-0040507,Zemaiah Vaughn,DB,MIN,resolved,76459587,exact
-00-0040508,Alex Williams,DL,MIN,resolved_v1,68945005,search+birth_year_off_by_one
+00-0040508,Alex Williams,DL,MIN,unresolved,,name_mismatch
 00-0040509,Ben Yurosek,TE,MIN,resolved_v1,71393338,exact
 00-0040510,Micah Bernard,RB,NE,resolved,78101377,exact
-00-0040511,Philip Blidi,DL,NE,resolved,22577582,search
+00-0040511,Philip Blidi,DL,NE,unresolved,,name_mismatch
 00-0040512,Brandon Crenshaw-Dickson,OL,TEN,resolved,80871200,exact
 00-0040513,Desmond Evans,DL,TEN,resolved,84666548,exact
 00-0040515,Jermari Harris,DB,TEN,resolved,78105396,exact
@@ -2931,11 +2931,11 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040517,Cam Horsley,DL,TEN,resolved_v1,81894275,exact
 00-0040518,Jalen Kimber,DB,CIN,resolved,79755794,exact
 00-0040519,Clarence Lewis,DB,MIA,resolved,79876635,american_football
-00-0040520,Devonte O'Malley,DL,GB,resolved,75808336,search
-00-0040521,Isaiah Raikes,DL,TEN,unresolved,,no_football_category
+00-0040520,Devonte O'Malley,DL,GB,unresolved,,name_mismatch
+00-0040521,Isaiah Raikes,DL,TEN,unresolved,,name_mismatch
 00-0040522,Xavier Restrepo,WR,TEN,resolved_v1,75058478,exact
-00-0040523,Davion Ross,DB,TEN,unresolved,,infobox_not_nfl
-00-0040526,Tre Stewart,RB,ARI,resolved,75226475,search
+00-0040523,Davion Ross,DB,TEN,unresolved,,name_mismatch
+00-0040526,Tre Stewart,RB,ARI,unresolved,,name_mismatch
 00-0040527,Sebastian Castro,DB,PIT,resolved,75227496,american_football
 00-0040528,JJ Galbreath,TE,IND,resolved,80706715,exact
 00-0040530,Ben Sauls,K,NYG,resolved_v1,78601961,exact
@@ -2943,33 +2943,33 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040533,Aiden Williams,OL,CAR,resolved,80607751,exact
 00-0040534,Ke'Shawn Williams,WR,ARI,resolved,80702713,exact
 00-0040535,Dalys Beanum,DB,NO,resolved,81651642,exact
-00-0040536,Jasheen Davis,DL,NO,unresolved,,infobox_not_nfl
+00-0040536,Jasheen Davis,DL,NO,unresolved,,name_mismatch
 00-0040537,Elliott Davison,DB,NE,resolved,84467718,exact
 00-0040538,Moochie Dixon,WR,NO,resolved,79938708,exact
 00-0040539,Easton Kilty,OL,IND,resolved,81895962,exact
 00-0040540,Tyreem Powell,LB,NO,resolved,78552756,exact
 00-0040541,Torricelli Simpkins III,OL,CAR,resolved,79823528,exact
-00-0040542,Omari Thomas,DL,NO,resolved,84005174,search
+00-0040542,Omari Thomas,DL,NO,unresolved,,name_mismatch
 00-0040544,Marcus Yarns,RB,NO,resolved,78838916,exact
 00-0040545,Simeon Barrow Jr.,DL,MIA,resolved_v1,78091271,exact
 00-0040546,Cobee Bryant,DB,ATL,resolved,76477181,exact
 00-0040547,Nate Carter,RB,KC,resolved,74785910,exact
 00-0040548,Joshua Gray,OL,IND,resolved,76747330,exact
-00-0040549,Nick Kubitz,LB,ATL,resolved,74709511,search
-00-0040550,Dontae Manning,DB,CHI,resolved,81108844,search
+00-0040549,Nick Kubitz,LB,ATL,unresolved,,name_mismatch
+00-0040550,Dontae Manning,DB,CHI,unresolved,,name_mismatch
 00-0040551,Nick Nash,WR,WAS,resolved_v1,77757053,exact
 00-0040552,Joshua Simon,TE,CAR,resolved,79354204,american_football
-00-0040553,Quincy Skinner Jr.,WR,GB,resolved,82881869,search+birth_year_off_by_one
+00-0040553,Quincy Skinner Jr.,WR,GB,unresolved,,name_mismatch
 00-0040554,Malik Verdon,LB,ATL,resolved,80905142,exact
-00-0040555,Jordan Williams,OL,ATL,resolved,78769908,search
+00-0040555,Jordan Williams,OL,ATL,resolved_v1,77357072,search
 00-0040556,Corey Kiner,RB,NE,resolved,77916973,exact
 00-0040557,Drew Moss,OL,TEN,resolved,80838464,exact
 00-0040558,Isaiah Neyor,WR,GB,resolved,69838856,exact
 00-0040559,Jakob Robinson,DB,TEN,resolved,77764333,exact
-00-0040560,Sebastian Valdez,DL,SF,resolved,80838464,search+birth_year_off_by_one
+00-0040560,Sebastian Valdez,DL,SF,unresolved,,birth_year_mismatch
 00-0040563,Efton Chism III,WR,NE,resolved,79238937,exact
-00-0040564,Jack Conley,OL,NE,unresolved,,birth_year_mismatch
-00-0040565,Brandon Crossley,DB,NE,unresolved,,birth_year_mismatch
+00-0040564,Jack Conley,OL,NE,unresolved,,name_mismatch
+00-0040565,Brandon Crossley,DB,NE,unresolved,,name_mismatch
 00-0040566,CJ Dippre,TE,TB,resolved,72740198,exact+birth_year_off_by_one
 00-0040567,Brock Lampe,RB,BUF,resolved,79949761,exact
 00-0040568,Lan Larison,RB,NE,resolved_v1,78509129,exact
@@ -2977,10 +2977,10 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040570,Jeremiah Webb,WR,NE,resolved,79973548,exact
 00-0040571,Gee Scott Jr.,TE,WAS,resolved_v1,77729031,exact
 00-0040572,Jahvaree Ritzie,DL,MIN,resolved,78211889,exact
-00-0040573,Cam Riley,LB,MIA,resolved_v1,76007193,search+birth_year_off_by_one
+00-0040573,Cam Riley,LB,MIA,unresolved,,birth_year_mismatch
 00-0040574,Elijah Ponder,LB,NE,resolved_v1,79933181,exact
-00-0040575,Jordan Polk,DB,NE,resolved_v1,70583674,search
-00-0040576,Josh Minkins,DB,ARI,resolved_v1,78503301,search
+00-0040575,Jordan Polk,DB,NE,unresolved,,name_mismatch
+00-0040576,Josh Minkins,DB,ARI,unresolved,,name_mismatch
 00-0040577,Jalon Walker,LB,ATL,resolved,75935504,exact
 00-0040578,James Pearce Jr.,LB,ATL,resolved_v1,74990655,exact
 00-0040579,Carson Schwesinger,LB,CLE,resolved,78339677,exact
@@ -2999,7 +2999,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040593,Mehki Butler,OL,NE,resolved,82246123,exact
 00-0040594,Jamil Muhammad,DL,CLE,resolved_v1,84048131,american_football
 00-0040595,Bill Norton,DL,LA,resolved,79854452,exact
-00-0040596,Josh Pearcy,LB,LA,unresolved,,no_football_category
+00-0040596,Josh Pearcy,LB,LA,unresolved,,name_mismatch
 00-0040597,Brennan Presley,WR,LA,resolved,74572042,exact
 00-0040598,Mark Redman,TE,GB,resolved,81536257,american_football
 00-0040600,Nate Valcarcel,DB,LA,resolved,81714269,exact
@@ -3007,28 +3007,28 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040602,Trey Wedig,OL,IND,resolved,79238951,exact
 00-0040603,Mario Williams,WR,LA,resolved,4195799,exact
 00-0040604,Jahfari Harvey,LB,DEN,resolved,81959270,exact
-00-0040605,Ketron Jackson Jr.,WR,LV,unresolved,,no_football_category
-00-0040606,Key'Shawn Smith,WR,KC,resolved,31690793,search
+00-0040605,Ketron Jackson Jr.,WR,LV,unresolved,,name_mismatch
+00-0040606,Key'Shawn Smith,WR,KC,unresolved,,name_mismatch
 00-0040607,Wesley Steiner,LB,SEA,resolved,84462365,exact
-00-0040608,Shaquan Loyal,DB,CIN,resolved,76753988,search
+00-0040608,Shaquan Loyal,DB,CIN,unresolved,,name_mismatch
 00-0040609,Tru Edwards,WR,LA,resolved,82049911,exact
-00-0040610,Jeremiah Walker,DB,CHI,resolved,74812401,search
-00-0040611,Wyatt Bowles,OL,LA,unresolved,,birth_year_mismatch
-00-0040612,Malik Dixon-Williams,DB,LA,resolved,78092954,search
+00-0040610,Jeremiah Walker,DB,CHI,unresolved,,name_mismatch
+00-0040611,Wyatt Bowles,OL,LA,unresolved,,name_mismatch
+00-0040612,Malik Dixon-Williams,DB,LA,unresolved,,name_mismatch
 00-0040613,Shaun Dolac,LB,LA,resolved,78155482,exact
-00-0040614,Ben Dooley,OL,LA,resolved,7654857,search
+00-0040614,Ben Dooley,OL,LA,unresolved,,name_mismatch
 00-0040615,Cade McDonald,WR,CLE,resolved,83611591,exact
-00-0040616,Kisean Johnson,WR,GB,unresolved,,birth_year_mismatch
+00-0040616,Kisean Johnson,WR,GB,unresolved,,name_mismatch
 00-0040617,Luke Floriea,WR,CLE,resolved,79950381,exact
 00-0040618,Max Hurleman,WR,PIT,resolved_v1,80731649,exact
-00-0040619,Gareth Warren,OL,PIT,unresolved,,no_football_category
+00-0040619,Gareth Warren,OL,PIT,unresolved,,name_mismatch
 00-0040620,TJ Moore,DB,NYG,unresolved,,birth_year_mismatch
 00-0040621,Montorie Foster Jr,WR,SEA,resolved,77351138,exact
-00-0040622,D'Eryk Jackson,LB,SEA,resolved,77351138,search
+00-0040622,D'Eryk Jackson,LB,SEA,unresolved,,name_mismatch
 00-0040624,Elijah Williams,DL,MIN,resolved,80827131,position_word
 00-0040625,Nick Jackson,LB,TB,resolved,75556222,american_football
-00-0040626,Dvon J-Thomas,DL,TB,resolved,75556222,search
-00-0040627,T.J. Sheffield,WR,TEN,resolved,75624277,search
+00-0040626,Dvon J-Thomas,DL,TB,unresolved,,name_mismatch
+00-0040627,T.J. Sheffield,WR,TEN,unresolved,,name_mismatch
 00-0040628,Drake Dabney,TE,GB,resolved_v1,81959297,exact
 00-0040629,Dalevon Campbell,WR,LAC,resolved,80886502,exact
 00-0040630,Stone Blanton,LB,SF,resolved,78905368,exact
@@ -3056,14 +3056,14 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040654,Kai Kroeger,P,HOU,resolved,79162216,exact
 00-0040655,Keith Cooper Jr.,DL,MIA,resolved,80771032,exact
 00-0040656,Hunter Dekkers,QB,NO,resolved_v1,71715543,exact
-00-0040657,Da'Jon Terry,DL,LA,unresolved,,no_football_category
+00-0040657,Da'Jon Terry,DL,LA,unresolved,,name_mismatch
 00-0040658,Kaimon Rucker,LB,BAL,resolved,74926956,exact
 00-0040659,Derrick Canteen,DB,TEN,resolved,81665841,exact
 00-0040660,Mykel Williams,DL,SF,resolved,71708582,exact
 00-0040661,Donovan Jackson,OL,MIN,resolved,72608690,exact
 00-0040662,Ty Robinson,DL,PHI,resolved,78546318,exact
 00-0040663,Harold Fannin Jr.,TE,CLE,resolved,77816717,exact
-00-0040664,Michael Gonzalez,OL,MIN,resolved_v1,71593523,search
+00-0040664,Michael Gonzalez,OL,MIN,unresolved,,name_mismatch
 00-0040665,Michael Fletcher,DL,NYJ,resolved,84304948,search
 00-0040666,Omarion Hampton,RB,LAC,resolved_v1,74787432,exact
 00-0040667,Matthew Golden,WR,GB,resolved,75060708,exact
@@ -3078,7 +3078,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040677,Abdul Carter,LB,NYG,resolved,71819834,exact
 00-0040678,Derrick Harmon,DL,PIT,resolved,76745689,position_word
 00-0040679,Sean Fresch,DB,DEN,resolved,83467486,exact
-00-0040681,R.J. Moten,DB,NE,resolved,79949761,search
+00-0040681,R.J. Moten,DB,NE,unresolved,,name_mismatch
 00-0040684,Patrick Jenkins,DL,CLE,resolved,78609265,american_football
 00-0040685,Mason Graham,DL,CLE,resolved,72448444,exact
 00-0040686,Josh Conerly Jr.,OL,WAS,resolved,76314597,exact
@@ -3088,10 +3088,10 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040691,Jaxson Dart,QB,NYG,resolved,67774582,exact
 00-0040692,Jarquez Hunter,RB,NO,resolved_v1,71703680,exact
 00-0040694,Darius Alexander,DL,NYG,resolved,79091873,exact
-00-0040697,Thomas Gordon,TE,DET,resolved,60692022,search+birth_year_off_by_one
+00-0040697,Thomas Gordon,TE,DET,unresolved,,name_mismatch
 00-0040699,Will Campbell,OL,NE,resolved,72225399,position_word
-00-0040702,Mitch Van Vooren,TE,DAL,resolved,84196743,search
-00-0040703,Ife Adeyi,WR,PHI,resolved,73793126,search
+00-0040702,Mitch Van Vooren,TE,DAL,unresolved,,name_mismatch
+00-0040703,Ife Adeyi,WR,PHI,unresolved,,name_mismatch
 00-0040704,Dillon Gabriel,QB,CLE,resolved,63565192,exact
 00-0040705,Chimere Dike,WR,TEN,resolved_v1,77072065,exact
 00-0040706,Walter Nolen,DL,ARI,resolved,71407611,exact
@@ -3104,7 +3104,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040714,Luke Felix-Fualalo,OL,PHI,unresolved,,birth_year_mismatch
 00-0040715,Cam Skattebo,RB,NYG,resolved_v1,75472656,exact
 00-0040716,Craig Woodson,DB,NE,resolved,78610374,exact
-00-0040717,Joey Lombard,OL,KC,resolved,70174233,search
+00-0040717,Joey Lombard,OL,KC,unresolved,,name_mismatch
 00-0040718,Travis Hunter,WR,JAX,resolved,69571558,exact
 00-0040719,Bhayshul Tuten,RB,JAX,resolved,77986603,exact+birth_year_off_by_one
 00-0040720,Jahdae Barron,DB,DEN,resolved,74982401,exact
@@ -3137,14 +3137,14 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040747,Benjamin Morrison,DB,TB,resolved,72303765,exact
 00-0040748,Omarr Norman-Lott,DL,KC,resolved,76934423,exact
 00-0040749,Andrew Mukuba,DB,PHI,resolved,69825199,exact
-00-0040750,Kam Alexander,DB,PIT,resolved,79451251,search
-00-0040751,Will Johnson,DB,ARI,unresolved,,birth_year_mismatch
+00-0040750,Kam Alexander,DB,PIT,unresolved,,name_mismatch
+00-0040751,Will Johnson,DB,ARI,unresolved,,name_mismatch
 00-0040752,Oluwafemi Oladejo,LB,TEN,resolved_v1,78546596,exact
 00-0040753,Will Sheppard,WR,MIA,resolved,74787341,exact
 00-0040755,J.J. Weaver,LB,CAR,resolved,71664080,exact
 00-0040756,Shemar Stewart,DL,CIN,resolved,71740097,exact
 00-0040758,Lawrance Toafili,RB,NYJ,resolved,81205486,exact
-00-0040760,Jonathan Mendoza,OL,NO,resolved,81760501,search
+00-0040760,Jonathan Mendoza,OL,NO,unresolved,,name_mismatch
 00-0040761,Ahmed Hassanein,DL,DET,resolved,78480485,american_football
 00-0040762,Laki Tasi,DL,TEN,unresolved,,birth_year_mismatch
 00-0040763,Mapalo Mwansa,LB,CAR,resolved,79491925,exact
@@ -3153,29 +3153,29 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040766,Mark McNamee,K,GB,resolved,79357035,exact
 00-0040767,Leander Wiegand,OL,NYJ,resolved,79820565,exact
 00-0040768,Oscar Chapman,P,MIN,resolved_v1,79821725,american_football
-00-0040769,Jaden Smith,WR,DAL,resolved,61639754,search+birth_year_off_by_one
+00-0040769,Jaden Smith,WR,DAL,unresolved,,name_mismatch
 00-0040770,Ajani Carter,DB,HOU,resolved,81613857,exact
-00-0040773,Nay'Quan Wright,RB,IND,resolved,75697259,search
-00-0040774,Nate Matlack,DL,KC,resolved,75297008,search
-00-0040775,Shane Watts,RB,NE,resolved,51131969,search
-00-0040776,Alphonzo Tuputala,LB,SEA,resolved,68888579,search
-00-0040777,JayVian Farr,DB,TB,resolved,71846255,search
-00-0040778,Roderick Daniels Jr.,WR,NO,unresolved,,no_football_category
-00-0040779,Phil Lutz,WR,NE,resolved_v1,50610073,search
-00-0040780,Xander Mueller,LB,KC,unresolved,,no_football_category
-00-0040781,Joseph Vaughn,LB,IND,resolved,6808062,search
+00-0040773,Nay'Quan Wright,RB,IND,unresolved,,name_mismatch
+00-0040774,Nate Matlack,DL,KC,unresolved,,name_mismatch
+00-0040775,Shane Watts,RB,NE,unresolved,,name_mismatch
+00-0040776,Alphonzo Tuputala,LB,SEA,unresolved,,name_mismatch
+00-0040777,JayVian Farr,DB,TB,unresolved,,name_mismatch
+00-0040778,Roderick Daniels Jr.,WR,NO,unresolved,,name_mismatch
+00-0040779,Phil Lutz,WR,NE,unresolved,,name_mismatch
+00-0040780,Xander Mueller,LB,KC,unresolved,,name_mismatch
+00-0040781,Joseph Vaughn,LB,IND,unresolved,,name_mismatch
 00-0040782,Isaiah Bond,WR,CLE,resolved,74677268,exact
-00-0040783,Jake Chaney,LB,IND,unresolved,,no_football_category
+00-0040783,Jake Chaney,LB,IND,unresolved,,name_mismatch
 00-0040784,Quinshon Judkins,RB,CLE,resolved_v1,71887847,exact
 00-0040785,Dohnte Meyers,WR,CIN,resolved,77637151,exact
 00-0040786,Jacob Roberts,LB,MIN,resolved,80754909,search
 00-0040787,Devin Veresuk,LB,IND,resolved,80305403,exact
 00-0040789,Dante Barnett,DL,GB,resolved,79848255,position_word
 00-0040790,Rob Carter Jr.,DB,IND,resolved,80559056,search
-00-0040792,Layne Pryor,TE,HOU,unresolved,,birth_year_mismatch
+00-0040792,Layne Pryor,TE,HOU,unresolved,,name_mismatch
 00-0040793,Paschal Ekeji,LB,NYJ,resolved_v1,78565495,exact
-00-0040808,Jaheim Thomas,LB,MIA,resolved,71267544,search
-00-0040835,Maceo Beard,DB,MIN,resolved,79820565,search+birth_year_off_by_one
+00-0040808,Jaheim Thomas,LB,MIA,unresolved,,name_mismatch
+00-0040835,Maceo Beard,DB,MIN,unresolved,,name_mismatch
 00-0040853,Carson Towt,TE,IND,resolved_v1,81165214,exact
 00-0040864,Jeffrey M'ba,DL,DET,resolved,81873352,exact
 00-0040865,Caleb Downs,DB,DAL,resolved,72326911,exact
@@ -3227,9 +3227,9 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040912,Hank Beatty,WR,TEN,resolved_v1,80919932,exact
 00-0040914,Bishop Fitzgerald,DB,PIT,resolved_v1,81319437,exact
 00-0040917,Jalen McMurray,DB,TEN,resolved,81754859,exact
-00-0040918,Rasheed Miller,OL,TEN,unresolved,,birth_year_mismatch
+00-0040918,Rasheed Miller,OL,TEN,unresolved,,name_mismatch
 00-0040919,Tyren Montgomery,WR,TEN,resolved_v1,82229849,exact
-00-0040920,Mani Powell,LB,TEN,unresolved,,no_football_category
+00-0040920,Mani Powell,LB,TEN,unresolved,,name_mismatch
 00-0040921,Aamil Wagner,OL,TEN,resolved,78272418,exact
 00-0040922,Deontae Lawson,LB,PHI,resolved,74792986,exact
 00-0040923,Maximus Pulley,DB,LA,resolved,84275537,exact
@@ -3237,24 +3237,24 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040925,Rocco Underwood,LS,PHI,resolved_v1,78605694,exact
 00-0040926,Joshua Weru,LB,PHI,resolved,72805957,exact
 00-0040928,Kapena Gushiken,DB,IND,resolved,81780609,exact
-00-0040929,Tucker Large,DB,PHI,unresolved,,birth_year_mismatch
+00-0040929,Tucker Large,DB,PHI,unresolved,,name_mismatch
 00-0040930,Camden Brown,WR,DAL,resolved,83992087,exact
-00-0040931,Tommy Dunn,DL,DAL,unresolved,,birth_year_mismatch
-00-0040933,Kelvin Gilliam,DL,DAL,resolved,72203078,search+birth_year_off_by_one
+00-0040931,Tommy Dunn,DL,DAL,unresolved,,name_mismatch
+00-0040933,Kelvin Gilliam,DL,DAL,unresolved,,name_mismatch
 00-0040934,Jordan Hudson,WR,DAL,resolved,80799750,exact
 00-0040935,Langston Patterson,LB,DAL,resolved,83144429,exact
 00-0040936,Shiyazh Pete,OL,DAL,resolved,83119791,exact
-00-0040937,Dominic Richardson,RB,NYJ,resolved,75495781,search
+00-0040937,Dominic Richardson,RB,NYJ,unresolved,,name_mismatch
 00-0040938,DJ Rogers,TE,DAL,resolved,81747616,exact
 00-0040939,Michael Trigg,TE,DAL,resolved_v1,71607490,position_word
-00-0040940,DJ Withers,DL,DAL,resolved,1229075,search
-00-0040941,Dylan Barrett,OL,GB,resolved,72253327,search
+00-0040940,DJ Withers,DL,DAL,unresolved,,name_mismatch
+00-0040941,Dylan Barrett,OL,GB,unresolved,,name_mismatch
 00-0040943,Josh Gesky,OL,NYG,resolved,84510999,exact
 00-0040944,Nyjalik Kelly,LB,GB,resolved,82241986,exact
 00-0040946,Jaden Nixon,RB,GB,resolved,83143105,exact
 00-0040947,TJ Quinn,LB,ATL,resolved,82948428,exact
 00-0040948,J. Michael Sturdivant,WR,GB,resolved_v1,73358032,exact
-00-0040949,Dillon Wade,OL,GB,unresolved,,birth_year_mismatch
+00-0040949,Dillon Wade,OL,GB,unresolved,,name_mismatch
 00-0040950,Vincent Anthony Jr.,DL,SF,resolved,81201693,exact
 00-0040951,Wesley Bissainthe,LB,KC,resolved,83122652,exact
 00-0040952,Cole Brevard,DL,SEA,resolved,83120176,exact
@@ -3266,16 +3266,16 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040958,Pete Nygra,OL,KC,resolved,84865652,exact
 00-0040959,Jaydn Ott,RB,KC,resolved,71852736,exact
 00-0040960,Damon Payne,DL,KC,resolved,78836495,exact
-00-0040961,D'Arco Perkins-McAllister,DB,KC,unresolved,,birth_year_mismatch
-00-0040962,Bryce Phillips,DB,MIN,unresolved,,birth_year_mismatch
+00-0040961,D'Arco Perkins-McAllister,DB,KC,unresolved,,name_mismatch
+00-0040962,Bryce Phillips,DB,MIN,unresolved,,name_mismatch
 00-0040963,DeShon Singleton,DB,KC,resolved,81727239,exact
 00-0040964,EJ Smith,RB,KC,resolved_v1,71430263,search
 00-0040965,Josh Thompson,OL,ATL,resolved_v1,84041268,position_word
 00-0040966,Zelmar Vedder,DB,KC,resolved,83489083,exact
 00-0040967,Jacob De Jesus,WR,SEA,resolved,81953423,exact
-00-0040968,Murvin Kenion,DB,GB,unresolved,,infobox_not_nfl
+00-0040968,Murvin Kenion,DB,GB,unresolved,,name_mismatch
 00-0040969,Ethan Hurkett,DL,KC,resolved_v1,84026667,exact
-00-0040970,Michael Briscoe,WR,MIN,unresolved,,birth_year_mismatch
+00-0040970,Michael Briscoe,WR,MIN,unresolved,,name_mismatch
 00-0040971,Devean Deal,LB,LA,resolved,83150939,exact
 00-0040972,Aidan Hubbard,LB,SEA,resolved_v1,83340377,exact
 00-0040973,Marvin Jones Jr.,LB,WAS,resolved,83148936,position_word
@@ -3288,26 +3288,26 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0040980,Dominic DeLuca,LB,BAL,unresolved,,birth_year_mismatch
 00-0040981,Joe Fagnano,QB,BAL,resolved,74924769,exact
 00-0040982,Aaron Graves,DL,HOU,resolved,76825214,exact
-00-0040983,Matthew McDoom,DB,CIN,resolved,23121362,search
-00-0040984,Dontae McMillan,RB,SEA,unresolved,,birth_year_mismatch
+00-0040983,Matthew McDoom,DB,CIN,unresolved,,name_mismatch
+00-0040984,Dontae McMillan,RB,SEA,unresolved,,name_mismatch
 00-0040986,Ty Pezza,WR,BAL,resolved,84125279,exact
 00-0040987,Diego Pounds,OL,KC,resolved,82991147,exact
-00-0040988,Jahquez Robinson,DB,BAL,unresolved,,no_football_category
-00-0040989,Octavian Smith,WR,BAL,unresolved,,no_football_category
+00-0040988,Jahquez Robinson,DB,BAL,unresolved,,name_mismatch
+00-0040989,Octavian Smith,WR,BAL,unresolved,,name_mismatch
 00-0040991,Elijah Tau-Tolliver,RB,BAL,resolved,83111020,exact
 00-0040992,Silas Walters,DB,TB,resolved_v1,84473362,exact
 00-0040993,Ladarius Webb Jr.,DB,BAL,unresolved,,birth_year_mismatch
-00-0040995,Dion Wilson,DL,BAL,resolved_v1,52484630,search
+00-0040995,Dion Wilson,DL,BAL,unresolved,,name_mismatch
 00-0040996,Jacob Clark,QB,LV,resolved,83043128,exact
-00-0040997,Tyler Duzansky,LS,LV,unresolved,,no_football_category
+00-0040997,Tyler Duzansky,LS,LV,unresolved,,name_mismatch
 00-0040998,Roman Hemby,RB,LV,resolved,72043637,exact
 00-0040999,Isaiah Jatta,OL,LV,resolved,85066398,exact
-00-0041000,Devin Lafayette,DB,LV,unresolved,,no_football_category
+00-0041000,Devin Lafayette,DB,LV,unresolved,,name_mismatch
 00-0041001,Matt Lauter,TE,NO,resolved_v1,78941789,exact
-00-0041002,Caleb Offord,DB,LV,unresolved,,infobox_not_nfl
-00-0041003,Justin Pickett,OL,LV,unresolved,,birth_year_mismatch
+00-0041002,Caleb Offord,DB,LV,unresolved,,name_mismatch
+00-0041003,Justin Pickett,OL,LV,unresolved,,name_mismatch
 00-0041004,Chase Roberts,WR,LV,resolved,79336174,exact
-00-0041005,Corey Rucker,WR,LV,unresolved,,birth_year_mismatch
+00-0041005,Corey Rucker,WR,LV,unresolved,,name_mismatch
 00-0041006,Cian Slone,LB,LV,resolved,81910893,exact
 00-0041007,Gary Smith III,DL,SEA,unresolved,,birth_year_mismatch
 00-0041008,Xavian Sorey Jr.,LB,LV,resolved,80046970,exact
@@ -3316,12 +3316,12 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041012,Anthony Dunn,DL,NYJ,resolved,84233291,exact
 00-0041013,Emmett Johnson,RB,KC,resolved,81033228,exact
 00-0041014,Niklas Henning,OL,LV,resolved,84404232,american_football
-00-0041016,Patrick Gurd,TE,LV,unresolved,,birth_year_mismatch
-00-0041017,Kamar Missouri,OL,LV,resolved,61181716,search
-00-0041018,Devyn Perkins,DB,LV,unresolved,,no_football_category
+00-0041016,Patrick Gurd,TE,LV,unresolved,,name_mismatch
+00-0041017,Kamar Missouri,OL,LV,unresolved,,name_mismatch
+00-0041018,Devyn Perkins,DB,LV,unresolved,,name_mismatch
 00-0041019,Kahlil Benson,OL,KC,resolved,81653157,exact
 00-0041020,Xavier Loyd,WR,KC,resolved,83493887,exact
-00-0041021,Marlen Sewell,DB,CHI,unresolved,,birth_year_mismatch
+00-0041021,Marlen Sewell,DB,CHI,unresolved,,name_mismatch
 00-0041026,David Bailey,LB,NYJ,resolved,75121622,american_football
 00-0041027,Jeremiyah Love,RB,ARI,resolved,77636443,exact
 00-0041028,Sonny Styles,LB,WAS,resolved,74883141,exact
@@ -3402,7 +3402,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041103,Dametrious Crownover,OL,NE,resolved,81889429,exact
 00-0041104,Demond Claiborne,RB,MIN,resolved,81000256,exact
 00-0041105,Logan Taylor,OL,LAC,resolved_v1,82267251,exact
-00-0041106,C.J. Williams,WR,JAX,resolved,83036928,search+birth_year_off_by_one
+00-0041106,C.J. Williams,WR,JAX,unresolved,,birth_year_mismatch
 00-0041107,Alex Harkey,OL,LAC,resolved,81864342,exact
 00-0041108,Matt Gulbin,OL,WAS,resolved,81428265,exact
 00-0041109,Namdi Obiazor,LB,NE,resolved,81927068,exact
@@ -3432,34 +3432,34 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041133,Dallen Bentley,TE,DEN,resolved_v1,81899884,exact
 00-0041134,Red Murdock,LB,DEN,resolved,80568576,exact
 00-0041136,Rene Konga,DL,MIA,resolved,83029865,exact
-00-0041137,Kevin Cline,OL,MIA,resolved,56400520,search
+00-0041137,Kevin Cline,OL,MIA,unresolved,,name_mismatch
 00-0041138,Albert Reese,OL,CAR,resolved,84102533,exact
-00-0041139,Damon Bankston,RB,MIN,unresolved,,birth_year_mismatch
-00-0041140,Anquin Barnes Jr.,DL,NYG,unresolved,,no_football_category
-00-0041141,Ben Barten,DL,NYG,resolved_v1,73658333,search
+00-0041139,Damon Bankston,RB,MIN,unresolved,,name_mismatch
+00-0041140,Anquin Barnes Jr.,DL,NYG,unresolved,,name_mismatch
+00-0041141,Ben Barten,DL,NYG,unresolved,,name_mismatch
 00-0041142,Thaddeus Dixon,DB,NYG,resolved,78552741,american_football
 00-0041143,Ben Mann,LS,NYG,resolved_v1,83326530,exact
-00-0041144,Ryan Schernecke,OL,NYG,resolved,83144668,search
+00-0041144,Ryan Schernecke,OL,NYG,unresolved,,name_mismatch
 00-0041145,Dominic Zvada,K,NYG,resolved_v1,77729043,exact
-00-0041146,Isaia Glass,OL,CAR,unresolved,,no_football_category
+00-0041146,Isaia Glass,OL,CAR,unresolved,,name_mismatch
 00-0041147,Jaylon Guilbeau,DB,PIT,resolved,79898803,exact
 00-0041148,Aaron Hall,DL,CAR,resolved,83824281,american_football
 00-0041149,Haynes King,QB,CAR,resolved_v1,68567541,american_football
 00-0041150,Cam Miller,DB,CAR,resolved,77749763,exact
-00-0041151,Parker Petersen,DL,CAR,unresolved,,birth_year_mismatch
+00-0041151,Parker Petersen,DL,CAR,unresolved,,name_mismatch
 00-0041152,Kobe Prentice,WR,NYG,resolved_v1,71940338,exact
 00-0041153,Devonta Smith,DB,CAR,unresolved,,birth_year_mismatch
-00-0041154,Isaiah Smith,LB,CAR,resolved,61570335,search
+00-0041154,Isaiah Smith,LB,CAR,unresolved,,name_mismatch
 00-0041156,Mark Gronowski,QB,HOU,resolved_v1,71509910,exact
 00-0041158,Donaven McCulley,WR,MIA,resolved,78934907,exact
 00-0041159,Rodney McGraw,DL,MIA,resolved,84402081,exact
 00-0041160,Louis Moore,DB,MIA,resolved,81547630,american_football
 00-0041161,Le'Veon Moss,RB,MIA,resolved,77986320,exact
 00-0041162,Mason Reiger,LB,PHI,resolved,82245443,exact
-00-0041163,Kahlil Saunders,DL,NO,resolved_v1,20297793,search
+00-0041163,Kahlil Saunders,DL,NO,unresolved,,name_mismatch
 00-0041164,Caden Barnett,OL,CHI,resolved,82990864,exact
 00-0041165,Coleman Bennett,RB,MIA,resolved_v1,83983968,exact
-00-0041166,KC Eziomume,DB,CHI,unresolved,,birth_year_mismatch
+00-0041166,KC Eziomume,DB,CHI,unresolved,,name_mismatch
 00-0041167,Beau Gardner,LS,CHI,unresolved,,birth_year_mismatch
 00-0041168,Omari Kelly,WR,CHI,resolved,84005174,exact
 00-0041169,Jaren Kump,OL,CHI,resolved,84051944,exact
@@ -3472,11 +3472,11 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041177,Fred Davis,DB,WAS,resolved,82275360,search
 00-0041178,Robert Henry Jr.,RB,WAS,resolved,82158334,exact
 00-0041179,Chris Hilton Jr.,WR,GB,resolved,82881863,exact
-00-0041180,Quentin Moore,TE,WAS,unresolved,,birth_year_mismatch
-00-0041181,Malik Spencer,DB,WAS,resolved,68975869,search
+00-0041180,Quentin Moore,TE,WAS,unresolved,,name_mismatch
+00-0041181,Malik Spencer,DB,WAS,unresolved,,name_mismatch
 00-0041182,Drew Stevens,K,WAS,resolved,81812706,exact
 00-0041183,Tanoa Togiai,OL,WAS,resolved,84101944,exact
-00-0041184,Carlos Allen Jr.,DL,ATL,resolved_v1,21751723,search
+00-0041184,Carlos Allen Jr.,DL,ATL,unresolved,,name_mismatch
 00-0041185,Vinny Anthony II,WR,ATL,resolved,82017146,exact
 00-0041186,James Brockermeyer,OL,PHI,resolved,81810726,exact
 00-0041188,Malcolm DeWalt IV,DB,CAR,resolved,84101802,exact
@@ -3490,50 +3490,50 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041203,Joey Aguilar,QB,ARI,resolved_v1,74950689,exact
 00-0041204,T.J. Bollers,DL,JAX,resolved_v1,83169338,exact
 00-0041205,Brady Boyd,WR,MIA,resolved_v1,83268911,american_football
-00-0041206,Alex Bullock,WR,JAX,resolved,80855551,search
-00-0041207,Ethan Conner,TE,MIA,resolved,59507224,search
-00-0041208,Garrett DiGiorgio,OL,JAX,unresolved,,no_football_category
-00-0041209,Quindarius Dunnigan,DL,JAX,unresolved,,no_football_category
+00-0041206,Alex Bullock,WR,JAX,unresolved,,name_mismatch
+00-0041207,Ethan Conner,TE,MIA,unresolved,,name_mismatch
+00-0041208,Garrett DiGiorgio,OL,JAX,unresolved,,name_mismatch
+00-0041209,Quindarius Dunnigan,DL,JAX,unresolved,,name_mismatch
 00-0041210,Preston Hodge,DB,JAX,resolved,82158386,exact
-00-0041211,Jalen Hunt,DL,NO,resolved,71742703,search
+00-0041211,Jalen Hunt,DL,NO,unresolved,,name_mismatch
 00-0041213,Devin Neal,DB,JAX,resolved,72261479,exact
-00-0041214,Jimto Obidegwu,OL,JAX,unresolved,,no_football_category
-00-0041215,Ben Patterson,WR,CLE,resolved,63794272,search
+00-0041214,Jimto Obidegwu,OL,JAX,unresolved,,name_mismatch
+00-0041215,Ben Patterson,WR,CLE,unresolved,,name_mismatch
 00-0041216,Trebor Pena,WR,JAX,resolved,78540756,exact
 00-0041217,J'Mari Taylor,RB,JAX,resolved,81609430,exact
 00-0041218,Bryan Thomas Jr.,DL,JAX,resolved,84100971,exact
 00-0041219,Jordan White,OL,JAX,resolved,29928504,american_football
 00-0041220,Michael Wortham,WR,JAX,resolved,82866059,exact
 00-0041221,Jackson Acker,RB,SEA,resolved,83068674,exact
-00-0041223,Theron Gaines,LB,BUF,unresolved,,infobox_not_nfl
-00-0041224,Da'Metrius Weatherspoon,OL,CAR,unresolved,,birth_year_mismatch
+00-0041223,Theron Gaines,LB,BUF,unresolved,,name_mismatch
+00-0041224,Da'Metrius Weatherspoon,OL,CAR,unresolved,,name_mismatch
 00-0041225,Cameron Ball,DL,IND,resolved_v1,81728520,exact
 00-0041226,Austin Brown,DB,IND,resolved_v1,83141082,american_football
 00-0041227,Tahj Chambers,LB,IND,resolved,84101929,exact
-00-0041228,Sahmir Hagans,WR,IND,unresolved,,no_football_category
+00-0041228,Sahmir Hagans,WR,IND,unresolved,,name_mismatch
 00-0041230,Mitchell Melton,DL,IND,resolved,83138229,american_football
 00-0041232,Nolan Rucci,OL,IND,resolved_v1,76880985,exact
-00-0041233,Raylen Sharpe,WR,IND,unresolved,,no_football_category
-00-0041234,Geno VanDeMark,OL,NYG,resolved_v1,69475294,search
+00-0041233,Raylen Sharpe,WR,IND,unresolved,,name_mismatch
+00-0041234,Geno VanDeMark,OL,NYG,unresolved,,name_mismatch
 00-0041236,West Weeks,LB,IND,resolved,83135257,exact
-00-0041237,Chase Curtis,TE,NYJ,resolved_v1,62805240,search
+00-0041237,Chase Curtis,TE,NYJ,resolved,9508770,search
 00-0041238,Xavier Hill,OL,NYJ,resolved,83824274,exact
 00-0041239,Chip Trayanum,RB,NYJ,unresolved,,birth_year_mismatch
-00-0041240,Liam Brown,OL,CIN,resolved,65507633,search
+00-0041240,Liam Brown,OL,CIN,unresolved,,name_mismatch
 00-0041241,Kentrel Bullock,RB,CIN,resolved,83123643,exact
 00-0041242,Jack Dingle,LB,GB,resolved,83824299,exact
 00-0041243,Eric Gentry,LB,CIN,resolved,71979989,exact
 00-0041244,Jamal Haynes,RB,CIN,resolved,77542966,exact
 00-0041245,Christian Jones,OL,CIN,resolved,75972126,position_word
-00-0041246,Josh Kattus,TE,CIN,resolved,71943271,search+birth_year_off_by_one
-00-0041247,Corey Robinson II,OL,MIN,unresolved,,birth_year_mismatch
+00-0041246,Josh Kattus,TE,CIN,unresolved,,name_mismatch
+00-0041247,Corey Robinson II,OL,MIN,unresolved,,name_mismatch
 00-0041248,Noah Thomas,WR,CIN,resolved_v1,74749650,american_football
 00-0041249,Ceyair Wright,DB,CIN,resolved,78378552,exact
 00-0041251,Jalon Daniels,QB,TB,resolved_v1,71798104,exact
 00-0041252,Kenny Fletcher Jr.,TE,GB,resolved,83144107,exact
 00-0041253,Ayden Garnes,DB,TB,resolved,83824341,exact
-00-0041254,Josiah Green,DL,TB,resolved,63762863,search
-00-0041255,Henry Lutovsky,OL,TB,unresolved,,no_football_category
+00-0041254,Josiah Green,DL,TB,unresolved,,name_mismatch
+00-0041255,Henry Lutovsky,OL,TB,unresolved,,name_mismatch
 00-0041256,Jack Pyburn,LB,KC,resolved,81755163,exact
 00-0041257,Eric Rivers Jr.,WR,TB,resolved,78364698,exact
 00-0041259,Devan Boykin,DB,PIT,resolved,81719798,exact
@@ -3541,23 +3541,23 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041263,Lake McRee,TE,PIT,resolved,80604920,exact
 00-0041265,Squirrel White,WR,CHI,resolved,73159122,exact
 00-0041266,Keelan Marion,WR,ATL,resolved,78604973,exact
-00-0041267,Malik McClain,WR,NYJ,resolved,84402096,search+birth_year_off_by_one
-00-0041268,Cade Denhoff,LB,BUF,unresolved,,no_football_category
-00-0041269,Jordan Dunbar,DB,BUF,resolved,47987668,search
-00-0041270,Bruno Fina,OL,BUF,unresolved,,infobox_not_nfl
+00-0041267,Malik McClain,WR,NYJ,unresolved,,birth_year_mismatch
+00-0041268,Cade Denhoff,LB,BUF,unresolved,,name_mismatch
+00-0041269,Jordan Dunbar,DB,BUF,unresolved,,name_mismatch
+00-0041270,Bruno Fina,OL,BUF,unresolved,,name_mismatch
 00-0041272,Ja'Mori Maclin,WR,BUF,unresolved,,birth_year_mismatch
 00-0041274,Max Tomczak,WR,BUF,resolved,83117473,exact
 00-0041275,Kani Walker,DB,BUF,resolved,83168565,exact
 00-0041276,Kam Dewberry,OL,ATL,resolved,84434481,exact
 00-0041277,Davon Booth,RB,IND,resolved,82993106,exact
-00-0041278,Nate Evans,DB,CLE,resolved_v1,53915390,search
+00-0041278,Nate Evans,DB,CLE,unresolved,,name_mismatch
 00-0041279,Logan Fano,DL,CLE,resolved,81865702,exact
-00-0041282,Izavion Miller,OL,CLE,unresolved,,infobox_not_nfl
+00-0041282,Izavion Miller,OL,CLE,unresolved,,name_mismatch
 00-0041283,DeCarlos Nicholson,DB,CAR,resolved,76173697,exact
-00-0041284,Wes Pahl,P,CLE,unresolved,,birth_year_mismatch
-00-0041285,Khordae Sydnor,DL,CLE,unresolved,,no_football_category
-00-0041286,Zion Washington,DB,CLE,unresolved,,birth_year_mismatch
-00-0041287,Kole Wilson,WR,CLE,unresolved,,birth_year_mismatch
+00-0041284,Wes Pahl,P,CLE,unresolved,,name_mismatch
+00-0041285,Khordae Sydnor,DL,CLE,unresolved,,name_mismatch
+00-0041286,Zion Washington,DB,CLE,unresolved,,name_mismatch
+00-0041287,Kole Wilson,WR,CLE,unresolved,,name_mismatch
 00-0041288,Tyreak Sapp,DL,CLE,resolved,78438432,exact
 00-0041289,Brent Austin,DB,DEN,resolved,83292315,exact
 00-0041290,Luke Basso,LS,MIA,resolved,81844346,exact
@@ -3569,15 +3569,15 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041297,Gavin Ortega,OL,DEN,resolved,83293582,exact
 00-0041298,Parker Robertson,DB,DEN,resolved,83176578,exact
 00-0041299,Cameron Ross,WR,KC,resolved,83175638,search
-00-0041300,William Wright,DB,CHI,resolved,75173450,search
+00-0041300,William Wright,DB,CHI,unresolved,,name_mismatch
 00-0041301,Taurean York,LB,DEN,resolved,76031116,exact
-00-0041302,Dominic Bailey,DL,HOU,resolved,68807698,search
+00-0041302,Dominic Bailey,DL,HOU,unresolved,,name_mismatch
 00-0041303,Sam Hagen,OL,HOU,resolved,84101942,exact
-00-0041304,Stephen Hall,DB,HOU,resolved,4223251,search
+00-0041304,Stephen Hall,DB,HOU,unresolved,,name_mismatch
 00-0041305,Sabastian Harsh,DL,HOU,resolved,81989106,exact
-00-0041306,James Neal III,OL,HOU,unresolved,,birth_year_mismatch
+00-0041306,James Neal III,OL,HOU,unresolved,,name_mismatch
 00-0041307,Joshua Pitsenberger,RB,HOU,unresolved,,birth_year_mismatch
-00-0041308,Treyvhon Saunders,WR,HOU,unresolved,,no_football_category
+00-0041308,Treyvhon Saunders,WR,HOU,unresolved,,name_mismatch
 00-0041309,Daniel Sobkowicz,WR,HOU,resolved,81848193,exact
 00-0041312,Noah Whittington,RB,HOU,resolved,80935613,exact
 00-0041313,Collin Wright,DB,HOU,resolved,84101822,exact
@@ -3589,53 +3589,53 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041319,Cameron Dorner,WR,NE,resolved,84131987,exact
 00-0041320,Kenneth Harris,DB,IND,resolved_v1,84213468,american_football
 00-0041321,Khalil Jacobs,LB,NE,resolved,76907976,exact
-00-0041322,Jimmy Kibble,WR,NE,unresolved,,no_football_category
+00-0041322,Jimmy Kibble,WR,NE,unresolved,,name_mismatch
 00-0041323,Myles Montgomery,RB,NE,resolved,83824318,exact
-00-0041324,JonDarius Morgan,OL,NE,unresolved,,no_football_category
-00-0041325,Jacob Rizy,OL,NE,unresolved,,birth_year_mismatch
+00-0041324,JonDarius Morgan,OL,NE,unresolved,,name_mismatch
+00-0041325,Jacob Rizy,OL,NE,unresolved,,name_mismatch
 00-0041326,CJ Donaldson,RB,NO,resolved,71853471,exact
-00-0041327,Cody Hardy,TE,NYJ,unresolved,,birth_year_mismatch
+00-0041327,Cody Hardy,TE,NYJ,unresolved,,name_mismatch
 00-0041329,Michael Heldman,LB,KC,resolved,83824324,exact
 00-0041330,Alan Herron,OL,NO,resolved,83036900,exact
-00-0041332,Jeremiah McClendon,DB,CLE,resolved,6507505,search
+00-0041332,Jeremiah McClendon,DB,CLE,unresolved,,name_mismatch
 00-0041335,Jay'Viar Suggs,DL,NO,resolved,76921513,search
-00-0041336,Alex Wollschlaeger,OL,NO,unresolved,,no_football_category
+00-0041336,Alex Wollschlaeger,OL,NO,unresolved,,name_mismatch
 00-0041338,Caden Fordham,LB,TB,resolved,81899895,exact
-00-0041339,Deshawn McKnight,DL,TB,unresolved,,birth_year_mismatch
+00-0041339,Deshawn McKnight,DL,TB,unresolved,,name_mismatch
 00-0041340,Marcus Allen,DB,MIN,resolved_v1,918363,exact
-00-0041341,Da'Veawn Armstead,DB,MIN,unresolved,,birth_year_mismatch
+00-0041341,Da'Veawn Armstead,DB,MIN,unresolved,,name_mismatch
 00-0041342,Dillon Bell,WR,CLE,resolved,75408363,american_football
 00-0041344,Tyreek Chappell,DB,MIN,resolved,83198885,exact
 00-0041348,Tristan Leigh,OL,MIN,resolved,79853145,exact
 00-0041349,Delby Lemieux,OL,MIN,resolved,83008379,exact
 00-0041351,Tomas Rimac,OL,MIN,resolved_v1,79950659,exact
-00-0041352,Marcus Sanders Jr.,WR,MIN,resolved_v1,179348,search
-00-0041353,Cam'Ron Stewart,LB,MIN,unresolved,,infobox_not_nfl
+00-0041352,Marcus Sanders Jr.,WR,MIN,unresolved,,name_mismatch
+00-0041353,Cam'Ron Stewart,LB,MIN,unresolved,,name_mismatch
 00-0041354,Jacob Thomas,DB,MIN,resolved,83067484,american_football
-00-0041355,Arden Walker,LB,GB,resolved,81037099,search
+00-0041355,Arden Walker,LB,GB,unresolved,,name_mismatch
 00-0041357,Khalil Dinkins,TE,SF,resolved,83110178,exact
 00-0041358,Bryson Eason,DL,KC,resolved,81892612,exact
-00-0041359,Wesley Grimes,WR,SF,unresolved,,birth_year_mismatch
+00-0041359,Wesley Grimes,WR,SF,unresolved,,name_mismatch
 00-0041360,Mikail Kamara,DL,SF,resolved_v1,78270672,exact
 00-0041361,Will Pauling,WR,SF,resolved,75696871,exact
 00-0041362,Jalen Stroman,DB,SF,resolved,82217595,exact
 00-0041363,James Thompson Jr.,DL,SF,resolved,81899891,exact
-00-0041364,Elijah Culp,DB,GB,unresolved,,birth_year_mismatch
-00-0041365,Ka'ena Decambra,OL,HOU,unresolved,,no_football_category
+00-0041364,Elijah Culp,DB,GB,unresolved,,name_mismatch
+00-0041365,Ka'ena Decambra,OL,HOU,unresolved,,name_mismatch
 00-0041366,Jameson Geers,TE,MIA,resolved,80433790,exact
-00-0041367,Cam Robertson,LB,ARI,resolved,82079591,search+birth_year_off_by_one
+00-0041367,Cam Robertson,LB,ARI,unresolved,,name_mismatch
 00-0041368,Harrison Wallace III,WR,ARI,resolved,77761523,exact
 00-0041369,Damonic Williams,DL,ARI,resolved,76675717,exact
 00-0041370,Wydett Williams Jr.,DB,ARI,resolved_v1,83044583,exact
-00-0041371,Noah Avinger,DB,LAC,unresolved,,no_football_category
+00-0041371,Noah Avinger,DB,LAC,unresolved,,name_mismatch
 00-0041372,Lander Barton,LB,LAC,resolved_v1,75004341,exact
 00-0041373,Jerand Bradley,WR,LAC,resolved,74573538,exact
-00-0041374,Sincere Brown,WR,LAC,unresolved,,no_football_category
+00-0041374,Sincere Brown,WR,LAC,unresolved,,name_mismatch
 00-0041375,Jahmeer Carter,DL,LAC,resolved,83824489,exact
 00-0041376,Gregory Desrosiers,RB,LAC,resolved,84634150,exact
 00-0041377,Devin Grant,DB,LAC,resolved,75002856,exact
 00-0041378,Jacobian Guillory,DL,LAC,resolved,83820082,exact
-00-0041379,Niles King,DL,KC,resolved,59138872,search
+00-0041379,Niles King,DL,KC,unresolved,,name_mismatch
 00-0041380,Devonte Ross,WR,LAC,resolved,79311322,exact
 00-0041381,Rodney Shelley,DB,LAC,resolved,84100944,exact
 00-0041382,Avery Smith,DB,LAC,resolved_v1,82041308,exact
@@ -3661,33 +3661,33 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041403,Rohan Jones,TE,LA,resolved,83396148,exact
 00-0041404,Wesley Bailey,LB,LA,resolved_v1,84049439,american_football
 00-0041405,Peter Manuma,DB,NE,resolved,83836523,exact
-00-0041406,Larry Worth,DB,SF,resolved,1474478,search
+00-0041406,Larry Worth,DB,SF,unresolved,,name_mismatch
 00-0041408,Wayne Matthews II,LB,CHI,resolved,77172559,american_football
-00-0041409,Daveren Rayner,LB,ATL,resolved_v1,76796379,search
+00-0041409,Daveren Rayner,LB,ATL,unresolved,,name_mismatch
 00-0041410,Jaden Keller,LB,NYJ,resolved,84402096,exact
 00-0041411,Michael Coats Jr.,DB,CLE,resolved,83204972,exact
-00-0041412,Xavier Holmes,LB,NE,unresolved,,birth_year_mismatch
+00-0041412,Xavier Holmes,LB,NE,unresolved,,name_mismatch
 00-0041413,Nick Andersen,DB,LA,resolved,85056147,american_football+birth_year_off_by_one
 00-0041414,Matthew Caldwell,QB,LA,resolved,81439454,american_football
 00-0041415,Dean Connors,RB,LA,resolved,81683606,exact
 00-0041416,Nyzier Fourqurean,DB,LA,resolved,83207637,exact
-00-0041417,"Al'zillion ""AZ"" Hamilton",DB,NE,unresolved,,no_football_category
-00-0041418,Bryce Henderson,OL,LA,resolved_v1,62643161,search
+00-0041417,"Al'zillion ""AZ"" Hamilton",DB,NE,unresolved,,name_mismatch
+00-0041418,Bryce Henderson,OL,LA,unresolved,,name_mismatch
 00-0041419,Nikhai Hill-Green,LB,LA,resolved,78156817,exact
 00-0041421,Darryl Peterson III,LB,LA,resolved,83130288,exact
 00-0041422,Dan Villari,TE,LA,resolved,81927110,exact
-00-0041423,Payton Zdroik,DL,LA,unresolved,,no_football_category
+00-0041423,Payton Zdroik,DL,LA,unresolved,,name_mismatch
 00-0041424,Javin Wright,LB,TB,resolved,83143681,exact
-00-0041425,Austin Blaske,OL,CLE,resolved,75351348,search
-00-0041428,Jaxson Moi,DL,LA,unresolved,,no_football_category
-00-0041429,Eddie Walls III,LB,LA,unresolved,,birth_year_mismatch
+00-0041425,Austin Blaske,OL,CLE,unresolved,,name_mismatch
+00-0041428,Jaxson Moi,DL,LA,unresolved,,name_mismatch
+00-0041429,Eddie Walls III,LB,LA,unresolved,,name_mismatch
 00-0041430,Greg Crippen,OL,PIT,resolved,80372471,exact
-00-0041431,Bangally Kamara,LB,MIN,unresolved,,birth_year_mismatch
+00-0041431,Bangally Kamara,LB,MIN,unresolved,,name_mismatch
 00-0041432,Smith Vilbert,DL,MIN,resolved,83198057,exact
-00-0041434,Yasir Holmes,LB,TB,unresolved,,birth_year_mismatch
-00-0041435,Dean Patterson IV,WR,TB,unresolved,,no_football_category
+00-0041434,Yasir Holmes,LB,TB,unresolved,,name_mismatch
+00-0041435,Dean Patterson IV,WR,TB,unresolved,,name_mismatch
 00-0041436,DJ Herman,RB,MIA,resolved,84099938,exact
-00-0041437,DJ Wingfield,OL,DAL,unresolved,,no_football_category
+00-0041437,DJ Wingfield,OL,DAL,unresolved,,name_mismatch
 00-0041438,Carnell Tate,WR,TEN,resolved,72326850,exact
 00-0041439,Blake Miller,OL,DET,resolved_v1,76593794,search
 00-0041440,Kayden McDonald,DL,HOU,resolved,80261400,exact
@@ -3701,15 +3701,15 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041448,Tyre West,DL,DET,resolved_v1,82291078,exact
 00-0041449,Aiden Fisher,LB,KC,resolved_v1,78362149,exact
 00-0041451,Brock Rechsteiner,WR,NO,resolved,83664498,exact
-00-0041452,Johnny Pascuzzi,TE,LAC,resolved,78559907,search
+00-0041452,Johnny Pascuzzi,TE,LAC,unresolved,,name_mismatch
 00-0041453,Luke Altmyer,QB,DET,resolved,74701281,exact
-00-0041454,Aamaris Brown,DB,DET,unresolved,,birth_year_mismatch
+00-0041454,Aamaris Brown,DB,DET,unresolved,,name_mismatch
 00-0041455,Erick Hunter,LB,NE,resolved,83984734,exact
-00-0041456,Aidan Keanaaina,DL,DET,unresolved,,birth_year_mismatch
+00-0041456,Aidan Keanaaina,DL,DET,unresolved,,name_mismatch
 00-0041457,Miles Kitselman,TE,DET,resolved,80032738,exact
 00-0041458,Anthony Lucas,DL,DET,resolved,81176576,search
 00-0041459,Eric O'Neill,DL,DET,resolved,80799784,american_football
-00-0041460,Melvin Priestly,OL,DET,unresolved,,no_football_category
+00-0041460,Melvin Priestly,OL,DET,unresolved,,name_mismatch
 00-0041462,Colton Hood,DB,NYG,resolved,80944226,exact
 00-0041463,Bud Clark,DB,SEA,resolved,74631490,american_football
 00-0041464,Tacario Davis,DB,CIN,resolved,76531555,exact
@@ -3722,7 +3722,7 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041471,Emmanuel McNeil-Warren,DB,CLE,resolved,81000190,exact
 00-0041472,Marlin Klein,TE,HOU,resolved_v1,77631059,exact
 00-0041473,Stephen Dix Jr,LB,MIA,resolved_v1,83326394,exact
-00-0041475,Trayvon Rudolph,WR,MIN,resolved,83339461,search+birth_year_off_by_one
+00-0041475,Trayvon Rudolph,WR,MIN,unresolved,,name_mismatch
 00-0041476,Rashad Rochelle,WR,SEA,resolved,83339461,exact
 00-0041478,Lee Hunter,DL,CAR,resolved_v1,80204175,american_football
 00-0041479,Anthony Hill Jr.,LB,TEN,resolved,74552696,exact
@@ -3731,9 +3731,9 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041483,Eli Stowers,TE,PHI,resolved_v1,78054230,exact
 00-0041484,Anterio Thompson,DL,ATL,resolved,83037012,exact
 00-0041485,Miles Davis,RB,CAR,resolved,83223017,american_football
-00-0041486,Anderson Castle,RB,IND,unresolved,,birth_year_mismatch
+00-0041486,Anderson Castle,RB,IND,unresolved,,name_mismatch
 00-0041487,Tywone Malone,DL,CAR,resolved,83214039,exact
-00-0041488,Tamon Lynum,DB,PIT,unresolved,,infobox_not_nfl
+00-0041488,Tamon Lynum,DB,PIT,unresolved,,name_mismatch
 00-0041489,Germie Bernard,WR,PIT,resolved,75749574,exact
 00-0041490,Eli Heidenreich,RB,PIT,resolved,81609049,exact
 00-0041492,Reid Carrico,LB,TEN,resolved,83230735,exact
@@ -3743,20 +3743,20 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041496,Jonah Coleman,RB,DEN,resolved,75910576,exact
 00-0041497,Jadon Canady,DB,KC,resolved,81727799,exact
 00-0041498,Kage Casey,OL,DEN,resolved,79117936,exact
-00-0041500,Travis Shaw,DL,TB,resolved,9258438,search
+00-0041500,Travis Shaw,DL,TB,unresolved,,name_mismatch
 00-0041501,R Mason Thomas,DL,KC,resolved,77993427,exact
 00-0041502,Josiah Trotter,LB,TB,resolved,78530529,exact
 00-0041503,Nate Boerkircher,TE,JAX,resolved_v1,81837868,exact
 00-0041505,Francis Mauigoa,OL,NYG,resolved,72326837,exact
-00-0041507,Courtland Ford,OL,NYJ,resolved,5030380,search
+00-0041507,Courtland Ford,OL,NYJ,unresolved,,name_mismatch
 00-0041508,Keldric Faulk,LB,TEN,resolved,78028561,exact+birth_year_off_by_one
 00-0041509,Arvell Reese,LB,NYG,resolved,78376941,exact
 00-0041510,Max Klare,TE,LA,resolved,78106236,exact
 00-0041511,Omar Cooper Jr.,WR,NYJ,resolved,81065514,exact
 00-0041512,Jadarian Price,RB,SEA,resolved_v1,77761324,exact
 00-0041513,Josh Kreutz,OL,IND,resolved_v1,83549616,exact
-00-0041514,Jai'Onte' McMillan,DB,MIA,resolved,80706715,search
-00-0041515,Chase Wilson,LB,TEN,unresolved,,birth_year_mismatch
+00-0041514,Jai'Onte' McMillan,DB,MIA,unresolved,,name_mismatch
+00-0041515,Chase Wilson,LB,TEN,unresolved,,name_mismatch
 00-0041517,Jalen Farmer,OL,IND,resolved,82527339,exact
 00-0041518,Bryce Boettcher,LB,IND,resolved,78089652,exact
 00-0041519,Derrick Graham,OL,SEA,resolved,14029977,american_football
@@ -3774,13 +3774,13 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041532,Keylan Rutledge,OL,HOU,resolved,80610001,exact
 00-0041533,Chris Johnson,DB,MIA,resolved,81436752,search
 00-0041534,Tim Keenan III,DL,LV,resolved,79853894,exact
-00-0041535,Louis Hansen,TE,HOU,resolved,71646610,search
+00-0041535,Louis Hansen,TE,HOU,unresolved,,name_mismatch
 00-0041537,Malachi Lawrence,LB,DAL,resolved,81764894,exact
 00-0041538,Dillon Thieneman,DB,CHI,resolved,75023682,exact
 00-0041539,Logan Jones,OL,CHI,resolved,78516693,exact
 00-0041540,Zion Wilson,DL,PHI,resolved,84785692,exact
 00-0041541,Caleb Lomu,OL,NE,resolved,78905343,exact
-00-0041542,Malick Meiga,WR,MIA,resolved,83068674,search+birth_year_off_by_one
+00-0041542,Malick Meiga,WR,MIA,unresolved,,name_mismatch
 00-0041543,Mansoor Delane,DB,KC,resolved,76825121,exact
 00-0041544,Akheem Mesidor,LB,LAC,resolved,71700217,exact
 00-0041545,Peter Woods,DL,KC,resolved,72326884,american_football
@@ -3803,35 +3803,35 @@ gsis_id,name,position,team,status,page_id,rule_or_reason
 00-0041563,Jermod McCoy,DB,LV,resolved,78009886,exact
 00-0041564,Riley Wilson III,LB,ARI,resolved,84196743,american_football
 00-0041565,Drew Allar,QB,PIT,resolved_v1,71652863,exact
-00-0041566,Jeremiah Franklin,TE,MIA,resolved,77749091,search
+00-0041566,Jeremiah Franklin,TE,MIA,unresolved,,name_mismatch
 00-0041568,Ty Simpson,QB,LA,resolved_v1,71703197,exact
 00-0041569,Gabe Jacas,LB,NE,resolved,72058688,exact
 00-0041570,Tyler Moore,TE,IND,resolved,34487040,american_football
-00-0041571,Liam Clifford,WR,LAC,resolved,61643817,search
+00-0041571,Liam Clifford,WR,LAC,unresolved,,name_mismatch
 00-0041572,Roydell Williams,RB,DET,resolved,75837383,position_word
-00-0041573,Jarod Washington,DB,MIN,resolved,34149110,search
-00-0041574,Mekhi Rodgers,DB,IND,resolved_v1,73547139,search
-00-0041575,Jeff Weimer,WR,KC,unresolved,,infobox_not_nfl
+00-0041573,Jarod Washington,DB,MIN,unresolved,,name_mismatch
+00-0041574,Mekhi Rodgers,DB,IND,unresolved,,name_mismatch
+00-0041575,Jeff Weimer,WR,KC,unresolved,,name_mismatch
 00-0041576,Drew Biber,TE,CLE,resolved,84034032,exact
-00-0041577,Connor Hulstein,TE,NYJ,resolved,76226060,search
-00-0041578,Jarrod Gray,OL,NYG,unresolved,,birth_year_mismatch
+00-0041577,Connor Hulstein,TE,NYJ,unresolved,,name_mismatch
+00-0041578,Jarrod Gray,OL,NYG,unresolved,,name_mismatch
 00-0041579,Seydou Traore,TE,MIA,resolved,74476475,american_football
-00-0041580,Uar Bernard,DL,PHI,resolved,78058704,search+birth_year_off_by_one
+00-0041580,Uar Bernard,DL,PHI,unresolved,,birth_year_mismatch
 00-0041581,Brett Thorson,P,MIN,resolved,78457189,exact
 00-0041582,Kansei Matsuzawa,K,LV,unresolved,,birth_year_mismatch
-00-0041583,Paul Rubelt,OL,TB,unresolved,,birth_year_mismatch
-00-0041584,Jordan Washington,DB,SEA,resolved,75216601,search
-00-0041585,Grant Finley,RB,NYG,resolved,65676907,search+birth_year_off_by_one
+00-0041583,Paul Rubelt,OL,TB,unresolved,,name_mismatch
+00-0041584,Jordan Washington,DB,SEA,unresolved,,name_mismatch
+00-0041585,Grant Finley,RB,NYG,unresolved,,name_mismatch
 00-0041586,Eric Butler,DB,NE,resolved,20262089,american_football
-00-0041587,Daniel Rickert,LB,LA,unresolved,,birth_year_mismatch
+00-0041587,Daniel Rickert,LB,LA,unresolved,,name_mismatch
 00-0041588,Justin Jones,RB,SEA,resolved,56892977,american_football
 00-0041589,Ricardo Hallman,DB,DEN,resolved,75412245,exact
-00-0041590,Malakai Williams,LB,NO,unresolved,,infobox_not_nfl
-00-0041591,Brien Taylor,DL,NO,resolved_v1,699349,search
-00-0041592,Xavier Williams,DB,TB,resolved_v1,68946978,search+birth_year_off_by_one
-00-0041594,Keveion'ta Spears,DL,ARI,unresolved,,infobox_not_nfl
+00-0041590,Malakai Williams,LB,NO,unresolved,,name_mismatch
+00-0041591,Brien Taylor,DL,NO,unresolved,,name_mismatch
+00-0041592,Xavier Williams,DB,TB,unresolved,,birth_year_mismatch
+00-0041594,Keveion'ta Spears,DL,ARI,unresolved,,name_mismatch
 00-0041595,Barika Kpeenu,RB,TB,unresolved,,birth_year_mismatch
-00-0041596,Cam Rice,DL,MIA,resolved_v1,69475294,search
-00-0041597,Devyn Bobby,DB,ARI,unresolved,,no_football_category
+00-0041596,Cam Rice,DL,MIA,unresolved,,name_mismatch
+00-0041597,Devyn Bobby,DB,ARI,unresolved,,name_mismatch
 00-0041598,Alex Tecza,RB,PIT,resolved,84053128,exact
-00-0041599,Matthew Henry,WR,TB,resolved_v1,7574767,search
+00-0041599,Matthew Henry,WR,TB,unresolved,,name_mismatch

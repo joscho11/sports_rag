@@ -294,8 +294,10 @@ def test_report_writes_files_and_one_leaderboard_row(monkeypatch, tmp_path, caps
     assert len(row["config_hash"]) == 12
     assert "max_prompt_tokens=1200" in capsys.readouterr().out
 
+    assert row["arm"] == "hybrid"
     other = "BAAI/bge-base-en-v1.5"
     run.report("ollama", claims, replies, hybrid.arm_config("hybrid", other), other)
+    assert logged[1]["arm"] == "hybrid_bge-base"
     assert (tmp_path / "predictions_hybrid_ollama_BAAI__bge-base-en-v1.5.csv").exists()
 
 

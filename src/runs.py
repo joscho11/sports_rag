@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 LEADERBOARD = Path(__file__).resolve().parents[1] / "runs" / "leaderboard.csv"
-COLUMNS = ["run_id", "stage", "config_hash", "provider", "model", "split", "n",
+COLUMNS = ["run_id", "stage", "arm", "config_hash", "provider", "model", "split", "n",
            "macro_f1", "accuracy", "recall_supported", "recall_contradicted", "recall_not_found",
            "precision_supported", "precision_contradicted", "precision_not_found",
            "latency_s_mean", "tokens_total", "timestamp", "superseded"]

@@ -98,3 +98,10 @@ def test_update_run_errors_leave_file_alone(tmp_path, wanted, fields):
     with pytest.raises(ValueError):
         runs.update_run(wanted, path, **fields)
     assert path.read_bytes() == before
+
+
+def test_arm_column_is_written_and_defaults_blank(tmp_path):
+    path = tmp_path / "leaderboard.csv"
+    runs.log_run([{"stage": "s", "arm": "bm25", "config_hash": "a"}, {"stage": "t", "config_hash": "b"}], path)
+    saved = read(path)
+    assert [r["arm"] for r in saved] == ["bm25", ""]

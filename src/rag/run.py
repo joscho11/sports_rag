@@ -159,8 +159,14 @@ def leaderboard_row(provider, model, overall, replies, rows, arm_config, embed_m
     if provider == "ollama":
         params["num_ctx"] = config.get("ollama_num_ctx")
 
+    from src.rag import embed
+
+    arm = arm_config["arm"]
+    if arm != "bm25" and embed_model != embed.MODEL_NAME:
+        arm += "_" + embed_model.split("/")[-1].removesuffix("-en-v1.5")  # keeps bge-small and bge-base rows apart
+
     return {
-        "stage": STAGE, "provider": provider, "model": model, "split": "dev", "n": len(rows),
+        "stage": STAGE, "arm": arm, "provider": provider, "model": model, "split": "dev", "n": len(rows),
         "config_hash": runs.config_hash(
             stage=STAGE, retrieval=arm_config, embed_model=embed_model,
             chunk_cfg_hash=arm_config["chunk_cfg_hash"], k_retrieve=pipeline.RETRIEVE_K,

@@ -350,7 +350,8 @@ def ask_models(claims, split, split_file, tag):
         config = llm.load_models()
         model = replies[0]["model"]
         runs.log_run({
-            "stage": "03_closed_book", "provider": provider, "model": model, "split": split, "n": len(rows),
+            "stage": "03_closed_book", "arm": "closed_book", "provider": provider, "model": model,
+            "split": split, "n": len(rows),
             "config_hash": runs.config_hash(
                 stage="03_closed_book", provider=provider, model=model,
                 params={"temperature": config["temperature"], "seed": config["seed"], "json_mode": False},

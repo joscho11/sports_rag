@@ -127,7 +127,7 @@
   chunks/s, one pass); caches in cache/ (git-ignored): embeddings 242 MiB, vector store 1,504 MiB, model files
   129 MiB; one config exists, nothing pruned. New dependencies pinned in requirements.txt: torch 2.15.0,
   sentence-transformers 6.3.0, chromadb 1.5.9, numpy 2.4.6.
-- D16 Stage 5 retrieval (2026-12-16), dev only; test.jsonl untouched; rag_v1.txt unchanged. Same 162,634 chunks
+- D16 Stage 5 retrieval (2026-12-16; Amended 2026-12-16), dev only; test.jsonl untouched; rag_v1.txt unchanged. Same 162,634 chunks
   and top 20 retrieved / top 5 shown as D15. Arms: bm25 (bm25s), hybrid (reciprocal rank fusion, k=60, top 50 of
   each list), hybrid_page (chunks of the page whose title the claim names go first), hybrid_rerank
   (BAAI/bge-reranker-base over hybrid_page, the best of arms 1-3 by recall@5), then hybrid_page with
@@ -144,17 +144,28 @@
   noise, then higher recall@5, then lower latency. Its 0.796 is within noise of hybrid_rerank (0.792) and
   bge-small hybrid_page (0.780, 13 fixed, 8 broken), and it has the highest recall@5 at about 0.04 s per claim
   against 12 s for the reranker. bge-base passed its 3-point recall@5 bar (.909 to .941) before Gemini was run.
-  Rejected: bm25 alone (no Gemini gain over dense; table rows recall@5 .35), hybrid (page rows pull it below
-  bm25), hybrid_rerank (12 s per claim, no gain beyond noise, lower llama score), bge-small (lower recall@5).
+  Rejected: bm25 alone (no Gemini gain over dense; table rows recall@5 .35), hybrid (beats bm25 on table-row gold,
+  recall@5 .55 vs .35, but drops on sentence gold, .983 to .80, because fusing in the weaker dense list dilutes
+  bm25's sentence hits), hybrid_rerank (12 s per claim, no gain beyond noise, lower llama score), bge-small (lower recall@5).
   Not-found check: with the gold chunk in the top 5, Gemini said not_found on 2 of 175 claims (1.1%, bar 10%),
   so no rag_v2 prompt. Not done: the optional 120/20 and 300/60 chunking sweep.
   Caveats: the arm and embedding model were chosen on dev, so dev numbers are optimistic; bge-base was tried
   only on hybrid_page; dev claims nearly always name the player, which flatters the page boost (detected on
-  320/320, gold page matched 186/186).
-  Cost: Gemini calls bm25 319, hybrid 295, hybrid_page 319, hybrid_rerank 318, bge-base 294 (paid tier for part
-  of it, after the free daily quota ran out); llama local. BM25 index 37.7 s to build, 111 MB. bge-base embedding
+  320/320, gold page matched 186/186). That does not carry over to real scripts. On 20 dev evidence claims
+  rewritten to a last name only, a misspelled name, or "the player", detection fell to 3/20 and gold-page match
+  to 0/20 (the 3 detections were wrong pages). On script_holdout.jsonl (62 AI-written script claims, text only,
+  TitleMatcher run on the claim text with no gold fields) 33 detected a page: 16 a player page, 17 a franchise
+  page only; 29 found nothing. Many current players (Jayden Daniels, Malik Nabers, Bijan Robinson, Ladd
+  McConkey) have no page in the 8,659-page corpus. A wrong-page boost is possible: it puts the wrong page's
+  chunks first. The dev gain from hybrid_page therefore overstates what scripts will see. Notebook 05's cell on
+  page-boost generalization should cite these numbers; it will be updated after the owner's local notebook work
+  is committed. Latency: arms were timed in separate runs under different load, and hybrid_page reuses cached
+  hybrid work, so it can look faster than hybrid in the latency chart.
+  Cost: Gemini calls bm25 319, hybrid 295, hybrid_page 319, hybrid_rerank 318, bge-base 294 (about 2.7M tokens across the
+  five Gemini runs, 2,677,923 from the leaderboard; the owner approved the Gemini paid tier for Stage 5 after
+  the free quota ran out); llama local. BM25 index 37.7 s to build, 111 MB. bge-base embedding
   14,175 s (11.5 chunks/s), 502 MB, searched from the shards with numpy (no second Chroma store). Reranker about
-  12 s per claim. Pruned: the reranker model (1.1 GB, re-downloadable). Kept: the bge-small vector store and
+  12 s per claim. Nothing pruned: the reranker model (1.1 GB) is still in cache/huggingface. Kept: the bge-small vector store and
   shards (baseline, chunk text), both embedding models, bm25, rerank scores. Predictions files are not committed
   (replies quote article text). Code change outside retrieval: Ollama requests cap num_predict at 1024 after one
   llama answer looped past the 300 s timeout. New dependency: bm25s==0.3.17.

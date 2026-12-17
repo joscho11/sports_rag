@@ -1,0 +1,89 @@
+"""Citation metrics: did the model cite chunks it was shown, and did those chunks hold the evidence?
+
+Plain functions on ids and small dicts, so they can be tested by hand. "Gold" is the list of
+(page_id, text) pairs from rag.metrics.gold_texts; a chunk contains the gold when metrics.is_hit says so.
+Claims with no gold text (not_found, or nflverse-only stat claims) are not eligible for the gold-based numbers.
+"""
+
+import re
+
+from src.rag import metrics
+
+ANSWERS = ("supported", "contradicted")  # verdicts that should come with a citation
+STOPWORDS = {"none", "and", "or"}
+
+
+def parse_cites_tolerant(reply):
+    """Chunk ids on the CITES line, in order, split on commas, semicolons and spaces.
+
+    pipeline.parse_cites splits on commas only, so a reply like "[a] [b]" comes back as one bad id.
+    Duplicates are dropped; "none" or a missing line gives [].
+    """
+    match = re.search(r"^\W*CITES\W*:(.*)$", reply, re.I | re.M)
+    if not match:
+        return []
+    parts = (part.strip(" \t[]()\"'`*.") for part in re.split(r"[,;\s]+", match[1]))
+    return list(dict.fromkeys(i for i in parts if i and i.lower() not in STOPWORDS))
+
+
+def score_claim(shown_ids, cited, verdict, label, gold, lookup):
+    """Per-claim facts that the summary counts. shown_ids are the chunks in the prompt, cited the ids named."""
+    shown = set(shown_ids)
+    valid = [i for i in cited if i in shown]
+    eligible = bool(gold)
+    hits = [i for i in valid if i in lookup and metrics.is_hit(lookup[i], gold)] if eligible else []
+    return {
+        "n_cites": len(cited), "n_valid_cites": len(valid), "cites_valid": len(valid) == len(cited),
+        "eligible": eligible, "n_hit_cites": len(hits), "cites_gold": bool(hits),
+        "gold_shown": eligible and any(i in lookup and metrics.is_hit(lookup[i], gold) for i in shown_ids),
+        "correct": verdict == label,
+        "uncited_verdict": verdict in ANSWERS and not cited,
+    }
+
+
+def _share(part, whole):
+    return round(part / whole, 4) if whole else None
+
+
+def summarize(records):
+    """The citation numbers for a list of per-claim records (score_claim output plus n_cites_strict).
+
+    precision is micro over cited chunks of eligible claims, and an invalid cited id counts as a miss.
+    recall is over eligible claims whose gold was shown. right_for_right_reason is a correct verdict
+    that also cites a gold chunk, over eligible claims, next to plain accuracy on the same claims.
+    """
+    eligible = [r for r in records if r["eligible"]]
+    shown_gold = [r for r in eligible if r["gold_shown"]]
+    citing = [r for r in records if r["n_cites"]]
+    cites = sum(r["n_cites"] for r in records)
+    cited_by_eligible = sum(r["n_cites"] for r in eligible)
+    uncited = sum(r["uncited_verdict"] for r in records)
+    return {
+        "n_claims": len(records),
+        "n_cites": cites,
+        "n_cites_strict": sum(r.get("n_cites_strict", 0) for r in records),
+        "claims_citing": len(citing),
+        "claims_citing_strict": sum(bool(r.get("n_cites_strict")) for r in records),
+        "validity_claim": _share(sum(r["cites_valid"] for r in records), len(records)),
+        "validity_claim_citing": _share(sum(r["cites_valid"] for r in citing), len(citing)),
+        "validity_cite": _share(sum(r["n_valid_cites"] for r in records), cites),
+        "n_eligible": len(eligible),
+        "n_cites_eligible": cited_by_eligible,
+        "precision": _share(sum(r["n_hit_cites"] for r in eligible), cited_by_eligible),
+        "n_gold_shown": len(shown_gold),
+        "recall": _share(sum(r["cites_gold"] for r in shown_gold), len(shown_gold)),
+        "right_for_right_reason": _share(sum(r["correct"] and r["cites_gold"] for r in eligible), len(eligible)),
+        "accuracy_eligible": _share(sum(r["correct"] for r in eligible), len(eligible)),
+        "accuracy_all": _share(sum(r["correct"] for r in records), len(records)),
+        "uncited_verdicts": uncited,
+        "uncited_verdict_share": _share(uncited, len(records)),
+        "cited_nothing_share": _share(len(records) - len(citing), len(records)),
+    }
+
+
+def summarize_groups(records):
+    """{"overall": summary, "source_type:<name>": summary, ...}."""
+    out = {"overall": summarize(records)}
+    for source in sorted({r["source_type"] for r in records}):
+        out[f"source_type:{source}"] = summarize([r for r in records if r["source_type"] == source])
+    return out

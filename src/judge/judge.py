@@ -23,7 +23,15 @@ def parse_judgment(text):
     Tolerates case, markdown asterisks, hyphens or spaces in not_justified, and the first match wins.
     """
     match = JUDGMENT.search(text or "")
-    if not match or re.match(r"[ \t]*\|", text[match.end():]):  # the prompt's own "a | b | c" line echoed back
+    if not match:
+        # llama3.2:3b drops the "JUDGMENT:" prefix and opens with the bare label
+        first = ((text or "").strip().splitlines() or [""])[0]
+        bare = re.fullmatch(r"\W*(not[\s_-]*justified|unjustified|justified|unclear)\W*", first, re.I)
+        if not bare:
+            return None
+        word = re.sub(r"[\s-]+", "_", bare[1].lower())
+        return "not_justified" if word in ("not_justified", "unjustified") else word
+    if re.match(r"[ \t]*\|", text[match.end():]):  # the prompt's own "a | b | c" line echoed back
         return None
     word = re.sub(r"[\s-]+", "_", match[1].lower())
     return "not_justified" if word in ("not_justified", "unjustified") else word

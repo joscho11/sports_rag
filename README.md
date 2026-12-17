@@ -5,3 +5,4 @@ sports_rag, a hands-on RAG + evaluation lab. Products: (1) fact-checker: checks 
 ## Learning labs
 
 - `notebooks/00_lab_foundations.ipynb`: guided catch-up lab on the library, the quiz, chunking, embeddings, search and recall@k (Stages 2 to 4; runs in about a minute, outputs cleared).
+- `notebooks/06_harness_judge.ipynb`: guided lab on the Stage 6 harness (`python -m src.harness run ...`), citation metrics, the LLM judge and its calibration, and the regression gate (`pytest -m regression`; update the baseline with `python -m src.harness baseline --update --reason ...`).

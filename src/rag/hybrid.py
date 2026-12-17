@@ -2,9 +2,11 @@
 
 Every arm takes the claim text and nothing else, and returns a record:
 {"ranked": top chunk ids, "dense": [...], "bm25": [...], "matched_page_ids": [...], "seconds": float}.
-The dense and bm25 lists are empty when the arm did not run that search.
+The dense and bm25 lists are empty when the arm did not run that search. hybrid_page adds "match_rules"
+({page id: rule}) when its matcher can explain its matches.
 """
 
+import csv
 import json
 import re
 import time
@@ -13,14 +15,14 @@ import numpy as np
 
 from src import runs
 from src.corpus.manifest import normalize_title
-from src.rag import bm25, chunk, embed, rerank, store
+from src.rag import bm25, chunk, embed, names, rerank, store
 
 DEPTH = 50  # candidates taken from each search, and chunks returned per claim
 RRF_K = 60
 BASE_ARMS = ("dense", "bm25", "hybrid", "hybrid_page")
 ARMS = (*BASE_ARMS, "hybrid_rerank")
-MATCHER_VERSION = "1"  # bump when the title matching rules change
-BREAKS = re.compile(r"[()\[\]/–—]")  # must not glue or swallow the words of a claim
+MATCHER_VERSION = "1"  # the frozen v1 TitleMatcher; names.MATCHER_VERSION is the default matcher
+BREAKS = re.compile(r"[()\[\]/\u2013\u2014]")  # must not glue or swallow the words of a claim
 LEAGUES = (["nfl"], ["afl"])  # "<year> NFL" would match nearly every claim, so it is not an alias
 
 
@@ -131,9 +133,12 @@ class ShardDense(ChromaDense):
 
 # --- Arms -------------------------------------------------------------------
 
-def _record(started, ranked, dense=(), keyword=(), pages=()):
-    return {"ranked": ranked, "dense": list(dense), "bm25": list(keyword), "matched_page_ids": list(pages),
-            "seconds": time.perf_counter() - started}
+def _record(started, ranked, dense=(), keyword=(), pages=(), rules=None):
+    record = {"ranked": ranked, "dense": list(dense), "bm25": list(keyword), "matched_page_ids": list(pages),
+              "seconds": time.perf_counter() - started}
+    if rules is not None:
+        record["match_rules"] = rules
+    return record
 
 
 def _check_text(text):
@@ -179,14 +184,21 @@ class Retriever:
         _check_text(text)
         started = time.perf_counter()
         vector, dense, keyword, fused = self._both(text)
-        pages = self.matcher.match(text)
+        rules = None
+        if hasattr(self.matcher, "explain"):
+            rules = {}
+            for entry in self.matcher.explain(text):
+                rules.setdefault(str(entry["page_id"]), entry["rule"])
+            pages = sorted(int(page) for page in rules)
+        else:
+            pages = self.matcher.match(text)
         pool = [cid for page in pages for cid in self.page_chunks.get(page, [])]
         if pool:
             scores = self.index.scores(text, pool)
             worded = [cid for score, cid in sorted(zip(-scores, pool)) if score < 0]
             first = rrf([self.vectors.rank(vector, pool), worded], self.rrf_k)
             fused = list(dict.fromkeys([*first, *fused]))[:self.depth]
-        return _record(started, fused, dense, keyword, pages)
+        return _record(started, fused, dense, keyword, pages, rules)
 
     def hybrid_rerank(self, text, base="hybrid_page"):
         """The base arm's chunks, re-ordered by the cross-encoder."""
@@ -205,25 +217,49 @@ class Retriever:
         return [search(text, **options) for text in texts]
 
 
-def load_retriever(model_name=embed.MODEL_NAME):
-    """A Retriever over the real corpus. Builds the BM25 index if needed; the reranker model loads on first use."""
-    pages = chunk.load_pages()
+def active_page_ids(pages, path=None):
+    """Page ids of the players the resolution file marks resolved, limited to the loaded pages. Empty without the file."""
+    path = path or chunk.ROOT / "data" / "corpus_v2_resolution.csv"
+    if not path.exists():
+        return set()
+    loaded = {int(page["page_id"]) for page in pages}
+    with open(path, encoding="utf-8", newline="") as file:
+        found = {int(row["page_id"]) for row in csv.DictReader(file)
+                 if row["status"] in ("resolved", "resolved_v1") and row["page_id"].strip()}
+    return found & loaded
+
+
+def build_matcher(kind, pages):
+    if kind == "v1":
+        return TitleMatcher(pages)
+    if kind in ("names", "v2"):
+        return names.NameMatcher(pages, active_ids=active_page_ids(pages))
+    raise ValueError(f"matcher must be 'names' or 'v1', not {kind!r}")
+
+
+def load_retriever(model_name=embed.MODEL_NAME, matcher="names", corpus=None):
+    """A Retriever over the corpus (the loaded pages unless corpus is given). The reranker model loads on first use."""
+    pages = chunk.load_pages() if corpus is None else corpus
     model = embed.load_model(model_name)
-    collection = store.open_collection()
-    vectors = (ChromaDense(model, collection) if model_name == embed.MODEL_NAME
-               else ShardDense(model, embed.embedding_dir(model_name)))
-    reranker = rerank.Reranker(lambda ids: store.get_chunks(collection, ids))
-    return Retriever(vectors, bm25.load_or_build(pages), TitleMatcher(pages), reranker)
+    if model_name == embed.MODEL_NAME:
+        collection = store.open_collection()
+        store.assert_matches_corpus(collection)
+        vectors = ChromaDense(model, collection)
+    else:
+        vectors = ShardDense(model, embed.embedding_dir(model_name))
+    lookup = chunk.chunk_lookup(pages)
+    reranker = rerank.Reranker(lambda ids: [lookup[cid] for cid in ids])
+    return Retriever(vectors, bm25.load_or_build(pages), build_matcher(matcher, pages), reranker)
 
 
 # --- Saved results ----------------------------------------------------------
 
-def arm_config(arm, embed_model=embed.MODEL_NAME, base="hybrid_page", depth=DEPTH, rrf_k=RRF_K):
+def arm_config(arm, embed_model=embed.MODEL_NAME, base="hybrid_page", depth=DEPTH, rrf_k=RRF_K, matcher="names"):
     """Every setting that changes an arm's ranking. Its hash names the results folder."""
     config = {"arm": arm, "chunk_cfg_hash": chunk.chunk_cfg_hash(), "corpus_version": chunk.corpus_version(),
               "depth": depth}
     if arm == "hybrid_rerank":
-        return {**config, "base": arm_config(base, embed_model, depth=depth, rrf_k=rrf_k),
+        return {**config, "base": arm_config(base, embed_model, depth=depth, rrf_k=rrf_k, matcher=matcher),
                 "reranker": rerank.MODEL_NAME, "max_length": rerank.MAX_LENGTH}
     if arm != "bm25":
         config["embed_model"] = embed_model
@@ -232,7 +268,7 @@ def arm_config(arm, embed_model=embed.MODEL_NAME, base="hybrid_page", depth=DEPT
     if arm.startswith("hybrid"):
         config["rrf_k"] = rrf_k
     if arm == "hybrid_page":
-        config["matcher_version"] = MATCHER_VERSION
+        config["matcher_version"] = MATCHER_VERSION if matcher == "v1" else names.MATCHER_VERSION
     return config
 
 

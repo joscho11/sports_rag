@@ -149,10 +149,14 @@ def test_saved_results_hold_ids_only_and_hash_follows_the_settings(tmp_path):
     assert len(names) == 5
 
 
-def test_embedding_cache_differs_per_model_and_default_is_unchanged():
-    assert embed.embedding_dir() == embed.embedding_dir(embed.MODEL_NAME)
-    assert embed.embedding_dir().name == f"BAAI__bge-small-en-v1.5__{chunk.chunk_cfg_hash()}"
-    assert embed.embedding_dir("BAAI/bge-base-en-v1.5").name == f"BAAI__bge-base-en-v1.5__{chunk.chunk_cfg_hash()}"
+def test_embedding_cache_differs_per_model_and_default_is_unchanged(tmp_path, monkeypatch):
+    monkeypatch.setattr(embed, "ROOT", tmp_path)
+    version = "ab" * 32
+    assert embed.embedding_dir(corpus_version=version) == embed.embedding_dir(embed.MODEL_NAME, version)
+    assert embed.embedding_dir(corpus_version=version).name == \
+        f"BAAI__bge-small-en-v1.5__{chunk.chunk_cfg_hash()}__{version[:12]}"
+    assert embed.embedding_dir("BAAI/bge-base-en-v1.5", version).name == \
+        f"BAAI__bge-base-en-v1.5__{chunk.chunk_cfg_hash()}__{version[:12]}"
 
 
 def test_shard_dense_searches_and_refuses_a_partial_run(tmp_path):

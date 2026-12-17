@@ -1,0 +1,397 @@
+"""Name matcher v2: the page ids a claim's wording points at, from the claim text alone.
+
+Exact title aliases come first (longest phrase first, words are used once), then fuzzy full names, then a last
+name alone. A last name alone is only taken when it is unambiguous after every cue in the claim (team, position,
+season) has been applied: a wrong-page boost is worse than none. The thresholds are fixed, not tuned on any eval.
+"""
+
+import functools
+import re
+
+from rapidfuzz import fuzz, process
+
+from src.corpus import wikipedia
+from src.corpus.manifest import SUFFIXES
+from src.rag import bm25
+
+MATCHER_VERSION = "2"  # bump when the matching rules or thresholds change
+
+FUZZY_MIN_SCORE = 86
+FUZZY_MIN_LENGTH = 8
+FUZZY_MARGIN = 6
+FUZZY_CANDIDATE_FLOOR = FUZZY_MIN_SCORE - FUZZY_MARGIN  # a rival closer than the margin must score above this
+FUZZY_WINDOWS = (3, 2)
+
+RULE_ORDER = ("full_title", "no_disambiguator", "suffix_variant", "initials", "season_alias", "nickname")
+LEAGUES = (("nfl",), ("afl",))  # "<year> NFL" would match nearly every claim, so it is not an alias
+TOKEN = re.compile(r"[^\s()\[\]/\u2013\u2014]+")
+NON_WORD = re.compile(r"[^\w\s]")
+PARENTHETICAL = re.compile(r"\([^)]*\)")
+QUOTED = re.compile(r"[“\"]([^”\"]{2,40})[”\"]")
+NICKNAME_LINE = re.compile(r"^Nicknames?(?:\(s\))?:\s*(.*)$", re.I)
+PROSE = re.compile(r"\b(?:is|was) (?:an?|the|one)\b")
+POSITION_ABBREVIATIONS = re.compile(
+    r"\b(QB|RB|HB|FB|WR|TE|OT|OG|OL|DE|DT|NT|DL|LB|ILB|OLB|MLB|CB|FS|SS|DB)\b")
+YEAR = re.compile(r"\d{4}")
+
+# Words that are ordinary English or a bare title word, so a capitalized one is not evidence of a player.
+COMMON_WORDS = frozenset("""
+    the this that there then they their with from after before while during when where which what who
+    white black brown green blue gray grey young old king prince duke earl love good best big little long
+    rocket tank bear hammer hawk eagle tiger lion wolf fox bull ram bomb king hero legend general major
+    captain sir doctor mister school state college team game season week league super bowl pro all
+    national american football player players coach coaches quarterback receiver running back
+""".split())
+
+CUES = ("team", "pos", "season")
+
+
+def check_text(text):
+    if not isinstance(text, str):
+        raise TypeError(f"name matching takes the claim text only, got {type(text).__name__}")
+
+
+# --- Text and titles --------------------------------------------------------
+
+def tokenize(text):
+    """[(normalized word, capitalized, start, end)] in the same normal form as the aliases."""
+    out = []
+    for found in TOKEN.finditer(text):
+        raw = found.group()
+        word = NON_WORD.sub("", bm25.fold(raw))
+        if not word:
+            continue
+        first = next((c for c in raw if c.isalpha()), "")
+        out.append((word, first.isupper() or raw[0].isdigit(), found.start(), found.end()))
+    return out
+
+
+def words_of(text):
+    return [t[0] for t in tokenize(text)]
+
+
+def _join_initials(words):
+    """["j", "p", "losman"] -> ["jp", "losman"], which is how "J.P. Losman" normalizes."""
+    out, run = [], ""
+    for word in [*words, ""]:
+        if len(word) == 1 and word.isalpha():
+            run += word
+            continue
+        if run:
+            out.append(run)
+            run = ""
+        if word:
+            out.append(word)
+    return out
+
+
+def _drop_middle_initial(words):
+    return [w for i, w in enumerate(words)
+            if not (0 < i < len(words) - 1 and len(w) == 1 and w.isalpha() and len(words[i - 1]) > 1)]
+
+
+def is_player(page):
+    return page.get("article_type") == "player"
+
+
+def name_words(title):
+    """The title's words without the disambiguator, suffix kept: "Marvin Harrison Jr." -> [marvin, harrison, jr]."""
+    return words_of(PARENTHETICAL.sub(" ", title))
+
+
+def without_suffix(words):
+    return [w for w in words if w not in SUFFIXES]
+
+
+def alias_table(page):
+    """{words tuple: rule} for one page, the first rule that produces a phrase wins."""
+    title = page["title"]
+    out = {}
+
+    def add(words, rule):
+        if len(words) >= 2:
+            out.setdefault(tuple(words), rule)
+
+    base = name_words(title)
+    if PARENTHETICAL.search(title):
+        add(words_of(title), "full_title")
+        add(base, "no_disambiguator")
+    else:
+        add(base, "full_title")
+    forms = [base]
+    if is_player(page):
+        stripped = without_suffix(base)
+        if stripped != base:
+            add(stripped, "suffix_variant")
+            forms.append(stripped)
+    for words in forms:
+        add(_join_initials(words), "initials")
+        add(_drop_middle_initial(words), "initials")
+    full = words_of(title)
+    if len(full) > 2 and full[-1] == "season" and YEAR.fullmatch(full[0]) and tuple(full[1:-1]) not in LEAGUES:
+        add(full[:-1], "season_alias")
+    return out
+
+
+def last_name(page):
+    words = without_suffix(name_words(page["title"]))
+    return words[-1] if len(words) >= 2 else None
+
+
+# --- Nicknames --------------------------------------------------------------
+
+def _infobox_and_first_line(text):
+    """(infobox lines, first prose line). The infobox is everything before the first "X is a ..." sentence."""
+    lines = text.split("\n")[:90]
+    for i, line in enumerate(lines):
+        if len(line) > 40 and PROSE.search(line[:300]):
+            return lines[:i], line
+    return lines, ""
+
+
+def _clean_nickname(raw):
+    nick = re.sub(r"^the\s+", "", raw.strip().strip(",.;"), flags=re.I)
+    words = words_of(nick)
+    if not words or len(words) > 4 or not any(c.isalpha() for c in nick) or any(len(w) == 1 for w in words):
+        return None
+    return nick
+
+
+def nicknames(text):
+    """Nicknames from the infobox "Nickname(s)" line and the quoted names in the first sentence."""
+    info, first = _infobox_and_first_line(text)
+    raw = []
+    for line in info:
+        found = NICKNAME_LINE.match(line)
+        if found:
+            value = found.group(1)
+            raw += QUOTED.findall(value) or re.split(r"[,;]", value)
+    raw += QUOTED.findall(first[:300])
+    return list(dict.fromkeys(n for n in map(_clean_nickname, raw) if n))
+
+
+# --- Profiles ---------------------------------------------------------------
+
+@functools.lru_cache(maxsize=1)
+def franchises():
+    """[(franchise page title, [names])] from configs/corpus.yaml, and the last season."""
+    config = wikipedia.load_config()
+    return [(f["page"], list(f["names"])) for f in config["franchises"]], int(config["season_end"])
+
+
+def franchise_years(info):
+    """{franchise page: set of seasons} for every franchise named in the infobox lines.
+
+    A franchise named without a parseable range gets an empty set: the team is known, the years are not.
+    """
+    pairs, last_season = franchises()
+    joined = "\n".join(info)
+    found = {}
+    for page, names in pairs:
+        if any(name in joined for name in names):
+            found[page] = wikipedia.career_years(info, names, last_season)
+    return found
+
+
+def build_profiles(pages):
+    """{page_id: {"last", "pos", "teams": {franchise: years}, "years"}} for the player pages."""
+    profiles = {}
+    for page in pages:
+        if not is_player(page):
+            continue
+        info, _ = _infobox_and_first_line(page.get("text", ""))
+        teams = franchise_years(info)
+        position = page.get("position")
+        if position in (None, "other"):
+            line = next((l for l in info if l.startswith("Position:")), "")
+            group = wikipedia.pos_group(line.partition(":")[2]) if line else "other"
+            position = group if group != "other" else None
+        profiles[int(page["page_id"])] = {
+            "last": last_name(page), "pos": position, "teams": teams,
+            "years": set().union(*teams.values()) if teams else set()}
+    return profiles
+
+
+# --- The matcher ------------------------------------------------------------
+
+class NameMatcher:
+    """Find the pages a claim names, by exact alias, fuzzy full name, or an unambiguous last name."""
+
+    def __init__(self, pages, active_ids=(), profiles=None):
+        pages = list(pages)
+        self.active = {int(p) for p in active_ids}
+        self.profiles = build_profiles(pages) if profiles is None else {int(k): v for k, v in profiles.items()}
+        self.exact = {}  # words tuple -> {page id: rule}
+        self.by_last = {}
+        self.fuzzy_choices = {}  # first letter -> [normalized full names]
+        self.fuzzy_pages = {}  # normalized full name -> page ids
+        single_words, last_names, nick_owners = set(), set(), {}
+        for page in pages:
+            pid = int(page["page_id"])
+            for words, rule in alias_table(page).items():
+                self._add(words, pid, rule)
+            if len(words_of(page["title"])) == 1:
+                single_words.add(words_of(page["title"])[0])
+            if not is_player(page):
+                continue
+            profile = self.profiles.get(pid) or {"last": last_name(page)}
+            last = profile.get("last")
+            if last:
+                self.by_last.setdefault(last, []).append(pid)
+                last_names.add(last)
+            base = name_words(page["title"])
+            for words in (base, without_suffix(base)):
+                full = " ".join(words)
+                if len(words) >= 2 and len(full) >= FUZZY_MIN_LENGTH:
+                    self.fuzzy_pages.setdefault(full, set()).add(pid)
+            for nick in nicknames(page.get("text", "")):
+                nick_words = words_of(nick)
+                if len(nick_words) >= 2:
+                    self._add(tuple(nick_words), pid, "nickname")
+                else:
+                    nick_owners.setdefault(nick_words[0], set()).add(pid)
+                if last:
+                    self._add((*nick_words, last), pid, "nickname")
+        for full in self.fuzzy_pages:
+            self.fuzzy_choices.setdefault(full[0], []).append(full)
+        franchise_words = {w for _, names in franchises()[0] for name in names for w in words_of(name)}
+        self.nick1 = {w: next(iter(owners)) for w, owners in nick_owners.items()
+                      if len(owners) == 1 and len(w) >= 3 and w not in COMMON_WORDS and w not in last_names
+                      and w not in single_words and w not in franchise_words and not w.isdigit()}
+        self.longest = max(map(len, self.exact), default=0)
+        self.sizes = sorted({len(k) for k in self.exact}, reverse=True)
+        self.team_words = self._team_words()
+
+    def _add(self, words, pid, rule):
+        slot = self.exact.setdefault(tuple(words), {})
+        if pid not in slot or RULE_ORDER.index(rule) < RULE_ORDER.index(slot[pid]):
+            slot[pid] = rule
+
+    @staticmethod
+    def _team_words():
+        """{words tuple: franchise page} for full names, nickname words and unambiguous cities."""
+        pairs, _ = franchises()
+        found, ambiguous = {}, set()
+
+        def put(words, page):
+            if found.setdefault(words, page) != page:
+                ambiguous.add(words)
+
+        for page, names in pairs:
+            for name in names:
+                words = tuple(words_of(name))
+                put(words, page)
+                if len(words) >= 2 and "-" not in name and words[-1] != "team":
+                    put(words[-1:], page)
+                    put(words[:-1], page)
+        return {k: v for k, v in found.items() if k not in ambiguous}
+
+    # --- cues in a claim ---
+
+    def _claim_cues(self, toks, text):
+        words = [t[0] for t in toks]
+        teams = set()
+        longest = max(map(len, self.team_words), default=1)
+        for size in range(1, longest + 1):
+            for i in range(len(words) - size + 1):
+                team = self.team_words.get(tuple(words[i:i + size]))
+                if team and all(toks[j][1] for j in range(i, i + size)):
+                    teams.add(team)
+        first, last = wikipedia.load_config()["season_start"], franchises()[1]
+        years = {int(w) for w in words if YEAR.fullmatch(w) and first <= int(w) <= last}
+        lowered = text.lower()
+        positions = {group for group, pattern in wikipedia.POSITION_PATTERNS if re.search(pattern, lowered, re.I)}
+        positions |= {wikipedia.ABBREVIATIONS[a] for a in POSITION_ABBREVIATIONS.findall(text)}
+        return {"team": teams, "pos": positions, "season": years}
+
+    def _fails(self, pid, cue, values):
+        """True when the claim's cue contradicts what the player's profile holds. Missing data never fails."""
+        profile = self.profiles.get(pid) or {}
+        if cue == "team":
+            held = profile.get("teams")
+            return bool(held) and not values & set(held)
+        if cue == "pos":
+            held = profile.get("pos")
+            return bool(held) and held not in values
+        held = profile.get("years")
+        return bool(held) and not values & held
+
+    def _last_name_page(self, word, cues):
+        candidates = self.by_last[word]
+        active = [p for p in candidates if p in self.active]
+        if len(active) == 1 and not any(cues[c] and self._fails(active[0], c, cues[c]) for c in ("team", "season")):
+            return active[0], "last_name_unique_active"
+        present = [c for c in CUES if cues[c]]
+        if not present:
+            return None, None
+        left = [p for p in candidates if not any(self._fails(p, c, cues[c]) for c in present)]
+        if len(left) == 1:
+            return left[0], "last_name_narrowed:" + "+".join(present)
+        return None, None
+
+    # --- matching ---
+
+    def _fuzzy(self, toks, used):
+        found = []
+        for size in FUZZY_WINDOWS:
+            for i in range(len(toks) - size + 1):
+                if not toks[i][1] or any(used[i:i + size]):
+                    continue
+                query = " ".join(t[0] for t in toks[i:i + size])
+                bucket = self.fuzzy_choices.get(query[:1])
+                if len(query) < FUZZY_MIN_LENGTH or not bucket:
+                    continue
+                scores = {}
+                for choice, score, _ in process.extract(query, bucket, scorer=fuzz.ratio,
+                                                        score_cutoff=FUZZY_CANDIDATE_FLOOR, limit=12):
+                    for pid in self.fuzzy_pages[choice]:
+                        if score > scores.get(pid, (0, ""))[0]:
+                            scores[pid] = (score, choice)
+                ranked = sorted(scores.items(), key=lambda kv: (-kv[1][0], kv[0]))
+                if not ranked or ranked[0][1][0] < FUZZY_MIN_SCORE:
+                    continue
+                if len(ranked) > 1 and ranked[0][1][0] - ranked[1][1][0] < FUZZY_MARGIN:
+                    continue
+                found.append((ranked[0][1][0], size, i, ranked[0][0], ranked[0][1][1]))
+        found.sort(key=lambda f: (-f[0], -f[1], f[2]))
+        return found
+
+    def explain(self, text):
+        """[{"page_id", "rule", "alias", "span"}] in the order matched; span is the claim's character range."""
+        check_text(text)
+        toks = tokenize(text)
+        words = [t[0] for t in toks]
+        used, out = [False] * len(toks), []
+
+        def emit(pid, rule, alias, start, size):
+            used[start:start + size] = [True] * size
+            out.append({"page_id": pid, "rule": rule, "alias": alias,
+                        "span": (toks[start][2], toks[start + size - 1][3])})
+
+        for size in self.sizes:
+            for start in range(len(words) - size + 1):
+                hit = self.exact.get(tuple(words[start:start + size]))
+                if hit and not any(used[start:start + size]):
+                    alias = " ".join(words[start:start + size])
+                    used[start:start + size] = [True] * size
+                    out.extend({"page_id": pid, "rule": hit[pid], "alias": alias,
+                                "span": (toks[start][2], toks[start + size - 1][3])} for pid in sorted(hit))
+        for i, (word, cap, _, _) in enumerate(toks):
+            if cap and not used[i] and word in self.nick1:
+                emit(self.nick1[word], "nickname", word, i, 1)
+        for score, size, start, pid, choice in self._fuzzy(toks, used):
+            if not any(used[start:start + size]):
+                emit(pid, f"fuzzy:{int(score)}", choice, start, size)
+        cues = None
+        for i, (word, cap, _, _) in enumerate(toks):
+            if not cap or used[i] or word in COMMON_WORDS or word not in self.by_last:
+                continue
+            cues = cues or self._claim_cues(toks, text)
+            pid, rule = self._last_name_page(word, cues)
+            if pid is not None:
+                emit(pid, rule, word, i, 1)
+        return out
+
+    def match(self, text):
+        """Sorted page ids."""
+        return sorted({entry["page_id"] for entry in self.explain(text)})

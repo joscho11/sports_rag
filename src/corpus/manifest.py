@@ -50,12 +50,21 @@ def _relative(path):
     return Path(os.path.relpath(path, ROOT)).as_posix()
 
 
+def read_markers(wiki_dir):
+    """(v1 marker, v2 marker); each is {} when its file does not exist."""
+    def read(name):
+        path = wiki_dir / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return read("complete.json"), read("complete_v2.json")
+
+
 def wiki_entries(wiki_dir, exclude=frozenset()):
     """Return (entries, titles by page id, dropped ids, shortfalls, extractor version, records)."""
-    marker = wiki_dir / "complete.json"
-    done = json.loads(marker.read_text(encoding="utf-8")) if marker.exists() else {}
+    done, extra = read_markers(wiki_dir)
     pages = wiki_dir / "pages"
-    ids = done.get("page_ids") or [int(p.stem) for p in pages.glob("*.json")]
+    v1_ids = set(done.get("page_ids") or [])
+    ids = sorted(v1_ids | set(extra.get("page_ids") or [])) if v1_ids else [
+        int(p.stem) for p in pages.glob("*.json")]
     ids = [page_id for page_id in ids if page_id not in exclude]
     if not ids:
         raise SystemExit("No Wikipedia pages found. Run the pull first.")
@@ -80,6 +89,9 @@ def wiki_entries(wiki_dir, exclude=frozenset()):
         if page.get("fame_tier"):
             entry["fame_tier"] = page["fame_tier"]
         entries.append(entry)
+    lost = sorted(v1_ids.intersection(dropped))
+    if lost:
+        raise SystemExit(f"Duplicate removal would drop v1 pages: {lost}")
     if len(versions) > 1:
         raise SystemExit(f"Pages come from different extractor versions: {sorted(versions)}")
     return entries, titles, dropped, done.get("shortfalls", {}), versions.pop(), records
@@ -128,7 +140,12 @@ def build(wiki_dir, stats_dir, out_dir):
     for field in COUNT_FIELDS:  # "none" means the field does not apply to that page
         totals[field] = dict(Counter("none" if r[field] is None else str(r[field]).lower()
                                      for r in records))
+    v2 = read_markers(wiki_dir)[1]
+    parent = out_dir / "manifest_v1.json"
     manifest = {"corpus_version": corpus_version(files, extractor), "extractor_version": extractor,
+                "corpus_name": "v2" if v2 else "v1", "as_of": v2.get("as_of"),
+                "parent_corpus_version": (json.loads(parent.read_text(encoding="utf-8"))["corpus_version"]
+                                          if parent.exists() else None),
                 "totals": totals, "dropped_duplicates": dropped, "shortfalls": shortfalls,
                 "files": files}
 

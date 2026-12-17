@@ -1,0 +1,51 @@
+# Corpus v2: current-NFL pages added to the frozen v1 corpus (src/corpus/wikipedia_v2.py).
+# Eras, franchise names, pageview window and season_end come from configs/corpus.yaml.
+rosters_seasons: [2025, 2026]
+draft_seasons: [2024, 2025, 2026]
+search_limit: 5
+batch_size: 50
+
+# Team-season pages "<year> <franchise page> season" for every franchise.
+team_season_years: [2025, 2026]
+
+# Context pages probed by title. A title that does not exist is logged, not an error.
+context_pages:
+  - {title: "2025 NFL season", type: season, year: 2025}
+  - {title: "2026 NFL season", type: season, year: 2026}
+  - {title: "2024 NFL draft", type: list, year: 2024}
+  - {title: "2025 NFL draft", type: list, year: 2025}
+  - {title: "2026 NFL draft", type: list, year: 2026}
+  - {title: "2025 NFL free agency", type: list, year: 2025}
+  - {title: "2026 NFL free agency", type: list, year: 2026}
+  - {title: "List of 2025 NFL transactions", type: list, year: 2025}
+  - {title: "List of 2026 NFL transactions", type: list, year: 2026}
+
+# Words used in "<name> (<word>)" disambiguated titles, by nflverse position.
+position_words:
+  QB: quarterback
+  RB: running back
+  FB: fullback
+  WR: wide receiver
+  TE: tight end
+  T: offensive tackle
+  OT: offensive tackle
+  G: offensive guard
+  OG: offensive guard
+  C: center
+  OL: offensive lineman
+  DE: defensive end
+  DT: defensive tackle
+  NT: defensive tackle
+  DL: defensive lineman
+  LB: linebacker
+  ILB: linebacker
+  OLB: linebacker
+  MLB: linebacker
+  CB: cornerback
+  S: safety
+  FS: safety
+  SS: safety
+  DB: defensive back
+  K: placekicker
+  P: punter
+  LS: long snapper

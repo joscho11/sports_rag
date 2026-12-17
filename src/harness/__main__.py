@@ -2,9 +2,10 @@
 
 import argparse
 
-from src.harness import runner
+from src.harness import gate, runner
 
-COMMANDS = {"run": (runner.add_arguments, runner.main)}  # other subcommands register here
+COMMANDS = {"run": (runner.add_arguments, runner.main),  # other subcommands register here
+            "baseline": (gate.add_arguments, gate.main)}
 
 
 def main(argv=None):

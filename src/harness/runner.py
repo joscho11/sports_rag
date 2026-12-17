@@ -79,14 +79,15 @@ def chunk_lookup_for(chunk_ids):
     return found
 
 
-def prepare(cfg, split):
+def prepare(cfg, split, claims=None):
     """Everything a scorer needs for a split: claims, retrieval records, ranked chunks, gold and the chunk lookup.
 
     retrieved[i] is the top k_retrieve chunks for claims[i]; the first k_prompt of them are what the model sees.
+    claims limits the work to a subset of the split's claims (the regression gate uses this).
     """
     from src.rag import metrics, run as rag_run
 
-    claims = load_claims(split)
+    claims = load_claims(split) if claims is None else claims
     if not claims:
         raise SystemExit(f"No labelled claims in {split}.")
     records, source = get_records(cfg, split, claims)

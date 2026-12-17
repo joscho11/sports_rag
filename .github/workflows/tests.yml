@@ -1,0 +1,26 @@
+# The regression gate (pytest -m regression) is not run in CI. It replays saved retrieval and cached model
+# replies from data/raw/ and cache/, which are gitignored (D5), and rebuilding the cache keys needs article
+# text that is never committed. Run it locally with: .venv/Scripts/python -m pytest -m regression
+# Its hermetic unit tests (tests/test_gate.py, not marked regression) run here with the rest of the suite.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install requirements
+        run: pip install -r requirements.txt
+      - name: Run tests without slow or regression markers
+        run: pytest -q -m "not slow and not regression"

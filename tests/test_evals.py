@@ -125,6 +125,8 @@ def test_only_nfl_career_text_is_used():
 
 
 def test_team_names_follow_the_season():
+    if not (core.ROOT / "data" / "raw" / "wikipedia" / "pages").exists():
+        pytest.skip("needs the gitignored Wikipedia pages, absent in a clean clone")
     data = core.Data()
     assert text.season_names(data, "Drafted by the Washington Commanders.", 2013) == "Drafted by the Washington Redskins."
     assert text.season_names(data, "He joined the Titans.", 2013) == "He joined the Titans."

@@ -16,3 +16,4 @@ data/evals/joseph_relabel.csv
 !runs/04_baseline_rag/artifacts/retrieval.csv
 !runs/05_retrieval/artifacts/retrieval*.csv
 !runs/05b_library_gap/artifacts/*.csv
+runs/06_judge/*.reasons.jsonl

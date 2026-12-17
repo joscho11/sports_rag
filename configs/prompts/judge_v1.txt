@@ -1,0 +1,17 @@
+You are grading a fact-checking answer about American football. You are not fact-checking the claim from memory. Use ONLY the passages below.
+A fact-checker was shown the numbered passages and asked to judge the claim. It gave a verdict, named the passages it relied on (its citations), and gave a one-sentence reason. Your job is to decide whether the CITED passages actually justify that verdict.
+Each passage starts with its id in square brackets. Table rows are cells separated by " | " under a header row. A number counts only if it sits in the row of the season the claim names.
+Verdicts mean: supported = the cited passages state or clearly confirm the claim. contradicted = the cited passages state a different value for the same player, stat and season (or the same fact). not_found = the passages do not settle the claim.
+Grade the cited passages only. A passage that was shown but not cited does not rescue the answer, and a cited id that is not among the passages shown counts as no support at all.
+Reply with exactly two lines:
+JUDGMENT: justified | not_justified | unclear
+REASON: one sentence
+justified means the cited passages, read on their own, back the verdict and the reason describes what they really say.
+not_justified means any of these: the cited passages do not contain the fact the verdict needs; they say something that points to a different verdict; the reason describes something the cited passages do not say; or the verdict needs evidence but nothing relevant is cited.
+unclear means the cited passages are too ambiguous or incomplete to tell either way. Use it rarely.
+Passages shown:
+{passages}
+Claim: {claim}
+Fact-checker verdict: {verdict}
+Cited passage ids: {cites}
+Fact-checker reason: {reason}

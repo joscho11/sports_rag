@@ -1,7 +1,5 @@
 item_id,claim_id,verdict,cited_ids,judgment
 stat-script_holdout-c1e9ed441bd4c,c1e9ed441bd4c,supported,stat:1 68758945-10-0,justified
-stat-script_holdout-c20123dab7a72,c20123dab7a72,contradicted,stat:1,not_justified
-stat-script_holdout-c28f7c0cfcb46,c28f7c0cfcb46,supported,stat:1 69030005-3-2 69030005-3-1 69030005-5-0,justified
 stat-script_holdout-c0619636c3095,c0619636c3095,not_found,,not_judged_uncited
 stat-script_holdout-c149dac9c0a47,c149dac9c0a47,not_found,,not_judged_uncited
 stat-script_holdout-c17184e2c78b9,c17184e2c78b9,not_found,,not_judged_uncited
@@ -17,11 +15,9 @@ stat-script_holdout-c50c4b99e219c,c50c4b99e219c,not_found,,not_judged_uncited
 stat-script_holdout-c53a27e847afa,c53a27e847afa,not_found,,not_judged_uncited
 stat-script_holdout-c5a675012d3d4,c5a675012d3d4,not_found,,not_judged_uncited
 stat-script_holdout-c5fcd58905558,c5fcd58905558,not_found,,not_judged_uncited
-stat-script_holdout-c6865ddebf041,c6865ddebf041,not_found,,not_judged_uncited
 stat-script_holdout-c6f6562ea6ff6,c6f6562ea6ff6,not_found,,not_judged_uncited
 stat-script_holdout-c73c2dd6db5f3,c73c2dd6db5f3,not_found,,not_judged_uncited
 stat-script_holdout-c7dc3f9d5eda1,c7dc3f9d5eda1,not_found,,not_judged_uncited
-stat-script_holdout-c9306a1172711,c9306a1172711,not_found,,not_judged_uncited
 stat-script_holdout-c96f15438b46a,c96f15438b46a,not_found,,not_judged_uncited
 stat-script_holdout-ca535bd1bbcf8,ca535bd1bbcf8,not_found,,not_judged_uncited
 stat-script_holdout-ca6af915969e6,ca6af915969e6,not_found,,not_judged_uncited

@@ -2,9 +2,9 @@
   "arm": "hybrid_page_stat",
   "citations": {
     "overall": {
-      "accuracy_all": 0.7903,
+      "accuracy_all": 0.8387,
       "accuracy_eligible": 1.0,
-      "cited_nothing_share": 0.5484,
+      "cited_nothing_share": 0.5161,
       "claims_citing": 24,
       "claims_citing_strict": 24,
       "n_cites": 36,
@@ -27,9 +27,9 @@
       "validity_claim_citing": 1.0
     },
     "source_type:script": {
-      "accuracy_all": 0.7903,
+      "accuracy_all": 0.8387,
       "accuracy_eligible": 1.0,
-      "cited_nothing_share": 0.5484,
+      "cited_nothing_share": 0.5161,
       "claims_citing": 24,
       "claims_citing_strict": 24,
       "n_cites": 36,
@@ -54,40 +54,40 @@
   },
   "classification": {
     "overall": {
-      "accuracy": 0.7903225806451613,
+      "accuracy": 0.8387096774193549,
       "group": "overall",
-      "macro_f1": 0.6525857654889914,
+      "macro_f1": 0.7047080979284369,
       "n": 62,
-      "precision_contradicted": 0.25,
-      "precision_not_found": 0.7647058823529411,
-      "precision_supported": 0.9166666666666666,
+      "precision_contradicted": 0.3333333333333333,
+      "precision_not_found": 0.8125,
+      "precision_supported": 0.9259259259259259,
       "provider": "gemini",
       "recall_contradicted": 0.5,
       "recall_not_found": 0.9285714285714286,
-      "recall_supported": 0.6875,
+      "recall_supported": 0.78125,
       "value": "all"
     },
     "rows": [
       {
-        "accuracy": 0.7903225806451613,
+        "accuracy": 0.8387096774193549,
         "group": "overall",
-        "macro_f1": 0.6525857654889914,
+        "macro_f1": 0.7047080979284369,
         "n": 62,
-        "precision_contradicted": 0.25,
-        "precision_not_found": 0.7647058823529411,
-        "precision_supported": 0.9166666666666666,
+        "precision_contradicted": 0.3333333333333333,
+        "precision_not_found": 0.8125,
+        "precision_supported": 0.9259259259259259,
         "provider": "gemini",
         "recall_contradicted": 0.5,
         "recall_not_found": 0.9285714285714286,
-        "recall_supported": 0.6875,
+        "recall_supported": 0.78125,
         "value": "all"
       },
       {
         "accuracy": 0.5,
         "group": "label",
-        "macro_f1": 0.3333333333333333,
+        "macro_f1": 0.4,
         "n": 2,
-        "precision_contradicted": 0.25,
+        "precision_contradicted": 0.3333333333333333,
         "precision_not_found": "",
         "precision_supported": "",
         "provider": "gemini",
@@ -99,10 +99,10 @@
       {
         "accuracy": 0.9285714285714286,
         "group": "label",
-        "macro_f1": 0.8387096774193549,
+        "macro_f1": 0.8666666666666667,
         "n": 28,
         "precision_contradicted": "",
-        "precision_not_found": 0.7647058823529411,
+        "precision_not_found": 0.8125,
         "precision_supported": "",
         "provider": "gemini",
         "recall_contradicted": "",
@@ -111,31 +111,31 @@
         "value": "not_found"
       },
       {
-        "accuracy": 0.6875,
+        "accuracy": 0.78125,
         "group": "label",
-        "macro_f1": 0.7857142857142857,
+        "macro_f1": 0.847457627118644,
         "n": 32,
         "precision_contradicted": "",
         "precision_not_found": "",
-        "precision_supported": 0.9166666666666666,
+        "precision_supported": 0.9259259259259259,
         "provider": "gemini",
         "recall_contradicted": "",
         "recall_not_found": "",
-        "recall_supported": 0.6875,
+        "recall_supported": 0.78125,
         "value": "supported"
       },
       {
-        "accuracy": 0.7903225806451613,
+        "accuracy": 0.8387096774193549,
         "group": "source_type",
-        "macro_f1": 0.6525857654889914,
+        "macro_f1": 0.7047080979284369,
         "n": 62,
-        "precision_contradicted": 0.25,
-        "precision_not_found": 0.7647058823529411,
-        "precision_supported": 0.9166666666666666,
+        "precision_contradicted": 0.3333333333333333,
+        "precision_not_found": 0.8125,
+        "precision_supported": 0.9259259259259259,
         "provider": "gemini",
         "recall_contradicted": 0.5,
         "recall_not_found": 0.9285714285714286,
-        "recall_supported": 0.6875,
+        "recall_supported": 0.78125,
         "value": "script"
       },
       {
@@ -167,17 +167,17 @@
         "value": "high / 2015+"
       },
       {
-        "accuracy": 0.7209302325581395,
+        "accuracy": 0.7906976744186046,
         "group": "fame_x_era",
-        "macro_f1": 0.6114253788672394,
+        "macro_f1": 0.6753623188405798,
         "n": 43,
-        "precision_contradicted": 0.25,
-        "precision_not_found": 0.6666666666666666,
-        "precision_supported": 0.8888888888888888,
+        "precision_contradicted": 0.3333333333333333,
+        "precision_not_found": 0.7368421052631579,
+        "precision_supported": 0.9047619047619048,
         "provider": "gemini",
         "recall_contradicted": 0.5,
         "recall_not_found": 0.875,
-        "recall_supported": 0.64,
+        "recall_supported": 0.76,
         "value": "na / 2015+"
       },
       {
@@ -195,17 +195,17 @@
         "value": "na / na"
       },
       {
-        "accuracy": 0.7903225806451613,
+        "accuracy": 0.8387096774193549,
         "group": "mutation_type",
         "macro_f1": "",
         "n": 62,
-        "precision_contradicted": 0.25,
-        "precision_not_found": 0.7647058823529411,
-        "precision_supported": 0.9166666666666666,
+        "precision_contradicted": 0.3333333333333333,
+        "precision_not_found": 0.8125,
+        "precision_supported": 0.9259259259259259,
         "provider": "gemini",
         "recall_contradicted": 0.5,
         "recall_not_found": 0.9285714285714286,
-        "recall_supported": 0.6875,
+        "recall_supported": 0.78125,
         "value": "none"
       }
     ]
@@ -229,9 +229,9 @@
     "stat_tool": true
   },
   "config_hash": "86a05578ebbf",
-  "fresh_calls": 82,
-  "fresh_tokens": 70607,
-  "latency_s_mean": 0.843,
+  "fresh_calls": 3,
+  "fresh_tokens": 5465,
+  "latency_s_mean": 0.841,
   "model": "gemini-3.5-flash-lite",
   "n": 62,
   "provider": "gemini",
@@ -286,25 +286,25 @@
   "split": "script_holdout",
   "stat": {
     "as_of": "2026-12-18 week 14",
-    "claims_citing_stat": 17,
+    "claims_citing_stat": 19,
     "n_claims": 62,
     "n_invalid_stat_cites": 0,
     "n_match_stat_cites": 13,
     "n_prefiltered": 0,
     "n_router_invalid": 0,
     "n_stat_checkable": 37,
-    "n_stat_cites": 18,
+    "n_stat_cites": 20,
     "n_stat_gold": 21,
     "n_stat_gold_correct_and_matched": 13,
     "n_stat_gold_match_cited": 13,
     "n_stat_gold_match_shown": 13,
-    "n_with_rows": 19,
+    "n_with_rows": 21,
     "router_calls": 63,
     "router_tokens": 36059,
     "tool_errors": {
       "not_found": 2,
-      "unknown_stat": 16
+      "unknown_stat": 14
     }
   },
-  "tokens_total": 142132
+  "tokens_total": 142265
 }

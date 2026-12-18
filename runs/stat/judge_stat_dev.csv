@@ -19,3 +19,6 @@ stat-dev-c6f5680de790f,c6f5680de790f,contradicted,stat:1,justified
 stat-dev-c573ca606ec54,c573ca606ec54,contradicted,stat:1 1356059-5-1,justified
 stat-dev-c34361ba256a4,c34361ba256a4,contradicted,stat:1,justified
 stat-dev-c802bf74dfff2,c802bf74dfff2,supported,stat:1 402607-6-5,justified
+stat-dev-c02f89a9cdabf,c02f89a9cdabf,supported,stat:1 402607-13-4 402607-13-3,not_justified
+stat-dev-c1fca5abae37b,c1fca5abae37b,contradicted,stat:1 445271-14-3,justified
+stat-dev-ce1c5ba110b8b,ce1c5ba110b8b,supported,stat:1,justified

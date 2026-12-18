@@ -2,13 +2,13 @@
 
 - arm: hybrid_page_stat, retrieval source: saved, corpus v2
 - model: gemini / gemini-3.5-flash-lite, claims: 62
-- fresh model calls: 82, fresh tokens: 70607
+- fresh model calls: 3, fresh tokens: 5465
 
 ## Headline
 
 | n | macro F1 | accuracy | recall supported | recall contradicted | recall not_found |
 |---|---|---|---|---|---|
-| 62 | 0.6526 | 0.7903 | 0.6875 | 0.5000 | 0.9286 |
+| 62 | 0.7047 | 0.8387 | 0.7812 | 0.5000 | 0.9286 |
 
 ## Retrieval (eligible claims)
 
@@ -21,8 +21,8 @@
 
 | group | n_claims | validity_claim | validity_cite | n_eligible | precision | recall | right_for_right_reason | accuracy_eligible | accuracy_all | uncited_verdicts |
 |---|---|---|---|---|---|---|---|---|---|---|
-| overall | 62 | 1.0000 | 1.0000 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.7903 | 0 |
-| source_type:script | 62 | 1.0000 | 1.0000 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.7903 | 0 |
+| overall | 62 | 1.0000 | 1.0000 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.8387 | 0 |
+| source_type:script | 62 | 1.0000 | 1.0000 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.8387 | 0 |
 
 Evidence rule v2 (a cited chunk counts when it states the fact in any wording):
 
@@ -41,12 +41,12 @@ Cites parsed: 36 tolerant, 36 by the pipeline parser.
 | n_prefiltered | 0 |
 | n_stat_checkable | 37 |
 | n_router_invalid | 0 |
-| n_with_rows | 19 |
-| tool_errors | {'not_found': 2, 'unknown_stat': 16} |
+| n_with_rows | 21 |
+| tool_errors | {'not_found': 2, 'unknown_stat': 14} |
 | router_calls | 63 |
 | router_tokens | 36059 |
-| claims_citing_stat | 17 |
-| n_stat_cites | 18 |
+| claims_citing_stat | 19 |
+| n_stat_cites | 20 |
 | n_invalid_stat_cites | 0 |
 | n_match_stat_cites | 13 |
 | n_stat_gold | 21 |

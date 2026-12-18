@@ -2,6 +2,7 @@
 
     python -m src.judge build [--version v1|v2]
     python -m src.judge run --provider gemini --model ID --set calibration|selfpref|holdout|calibration_v2|selfpref_v2 [--limit N]
+    python -m src.judge stat --set dev|script_holdout [--limit N]
     python -m src.judge report --provider gemini --model ID --set calibration|selfpref|holdout|calibration_v2|selfpref_v2
 
 run with --limit 0 only prints how many prompts there are and how many are already saved. Answers are cached,
@@ -15,7 +16,7 @@ import sys
 from pathlib import Path
 
 from src import llm
-from src.judge import calibration, judge, stats
+from src.judge import calibration, judge, statjudge, stats
 
 OUT = calibration.ROOT / "runs" / "06_judge"
 SET_FILES = {"calibration": calibration.CALIBRATION, "selfpref": calibration.SELFPREF, "holdout": calibration.HOLDOUT,
@@ -108,12 +109,19 @@ def report(args):
             print(json.dumps(line, sort_keys=True))
 
 
+def stat(args):
+    statjudge.run(args.set, args.limit)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m src.judge")
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build")
     b.add_argument("--seed", type=int)
     b.add_argument("--version", choices=("v1", "v2"), default="v1")
+    s = sub.add_parser("stat")
+    s.add_argument("--set", required=True, choices=statjudge.SETS)
+    s.add_argument("--limit", type=int)
     for name in ("run", "report"):
         p = sub.add_parser(name)
         p.add_argument("--provider", required=True, choices=sorted(llm.PROVIDERS))
@@ -123,7 +131,7 @@ def main(argv=None):
         if name == "run":
             p.add_argument("--limit", type=int)
     args = parser.parse_args(argv)
-    {"build": build, "run": run, "report": report}[args.command](args)
+    {"build": build, "run": run, "report": report, "stat": stat}[args.command](args)
 
 
 if __name__ == "__main__":

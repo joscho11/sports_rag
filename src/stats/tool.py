@@ -70,6 +70,11 @@ RECEIVING_CONTEXT = re.compile(r"\b(receiv\w*|reception\w*|catch\w*|caught)\b", 
 # "touchdown passes" means receiving when the claim says the player caught them
 CAUGHT = re.compile(r"\b(caught|catch\w*|hauled)\b", re.I)
 PASS_WORDS = ("passes", "touchdown passes", "touchdown pass", "td passes")
+THREW = re.compile(r"\b(threw|thrown|attempted)\b", re.I)
+# Claims say "allowed 12.8 points per game" while the router copies only "points per game"
+ALLOWED = re.compile(r"\b(allow\w*|gave up|giv\w+ up|conced\w*|surrender\w*)\b", re.I)
+SCORED = re.compile(r"\b(scor\w*)\b", re.I)
+DEFENSIVE_FORM = {"points_for": "points_against", "points_per_game": "points_allowed_per_game"}
 DEFENSE_GROUPS = ("DL", "LB", "DB")
 POSITION_WORDS = {
     "QB": r"(?i:\bquarterback)|\bQB\b",
@@ -341,10 +346,15 @@ class StatStore:
             raise _Failure("unknown_stat")
         return stat
 
-    def _team_stat(self, words):
+    def _team_stat(self, words, context=""):
         if not isinstance(words, str):
             raise _Failure("bad_request")
-        stat = _aliases()["team"].get(_fold(words))
+        phrase = _fold(words)
+        stat = _aliases()["team"].get(phrase)
+        if phrase in ("passes", "pass") and THREW.search(context):
+            stat = "pass_attempts"
+        elif stat in DEFENSIVE_FORM and ALLOWED.search(context) and not SCORED.search(context):
+            stat = DEFENSIVE_FORM[stat]
         if stat is None:
             raise _Failure("unknown_stat")
         return stat
@@ -451,11 +461,11 @@ class StatStore:
         return [self._player_row(pid, stat_id, own[0][0], season, rank=rank, n_ranked=found[0][3],
                                  qualifier=qualifier)]
 
-    def _team_rows(self, team, season, stat, through_week):
+    def _team_rows(self, team, season, stat, through_week, context):
         season = _season(season, build.FIRST_PBP_SEASON)
         through = None if through_week is None else _int(through_week, 1)
         code = resolve_team(team, season)
-        stat_id = self._team_stat(stat)
+        stat_id = self._team_stat(stat, context)
         table = ("SELECT * FROM team_season_rank" if through is None
                  else build.team_rank_sql(build.team_season_sql(through)))
         found = self._rows(f"SELECT value, rank, n_ranked FROM ({table}) "
@@ -474,10 +484,10 @@ class StatStore:
         return row, rank, n_ranked
 
     def _team_season(self, context, team, season, stat, through_week=None):
-        return [self._team_rows(team, season, stat, through_week)[0]]
+        return [self._team_rows(team, season, stat, through_week, context)[0]]
 
     def _team_rank(self, context, team, season, stat, through_week=None):
-        row, rank, n_ranked = self._team_rows(team, season, stat, through_week)
+        row, rank, n_ranked = self._team_rows(team, season, stat, through_week, context)
         order = "lowest first" if build.TEAM_STATS[row["stat"]][2] else "highest first"
         return [{**row, "rank": rank, "n_ranked": n_ranked, "qualifier": f"all teams, {order}"}]
 
@@ -506,7 +516,7 @@ class StatStore:
             raise _Failure("bad_request")
         stat_id = _aliases()["player"].get(_fold(stat))
         if stat_id is None:
-            return self._team_leaders(season, self._team_stat(stat), n)
+            return self._team_leaders(season, self._team_stat(stat, context), n)
         _check_recorded(stat_id, season)
         # Only rates need a volume floor to lead a league.
         found, qualifier = self._ranking(stat_id, season, None if stat_id in RATIOS else 0)

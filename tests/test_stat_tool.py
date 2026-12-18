@@ -304,3 +304,14 @@ def test_caught_passes_mean_receiving(store):
     out = store.execute("player_season", args, "Will Catch caught 3 touchdown passes in 2025.")
     assert [r["column"] for r in out["rows"]] in ([], ["receiving_tds"])
     assert out["error"] != "unknown_stat"
+
+
+def test_team_claim_wording(store):
+    def stat(words, context):
+        args = {"team": "Raiders", "season": 2024, "stat": words}
+        return store.execute("team_season", args, context)["rows"][0]["stat"]
+
+    assert stat("passes", "The Raiders threw 510 passes in 2024.") == "pass_attempts"
+    assert stat("points per game", "The Raiders allowed 12.8 points per game.") == "points_allowed_per_game"
+    assert stat("points per game", "The Raiders averaged 30.5 points per game.") == "points_per_game"
+    assert stat("points", "The Raiders gave up 301 points.") == "points_against"

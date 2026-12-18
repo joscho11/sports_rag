@@ -1,19 +1,19 @@
 {
-  "config_hash": "947575558b2c",
-  "git": "301b3f7",
+  "config_hash": "ad54b63e3675",
+  "git": "47a869d",
   "metrics": {
-    "citation_precision": 0.6909,
-    "macro_f1": 0.86798,
+    "citation_precision": 0.7037,
+    "macro_f1": 0.973856,
     "recall_at_5": 0.928571
   },
   "n": 60,
   "prompt_sha256": "e4b3692a23e40dd340b080e6240b3959d4376945013e47105c8710f78d6e5a43",
-  "reason": "Stage 6 initial baseline",
+  "reason": "Stage 7 stat tool",
   "subset_sha256": "7bb9e4a5c84eb632f5875b3c6b8a9878d55721a1c91c807473ddd135fef83fbf",
   "tolerances": {
     "citation_precision": 0.05,
     "macro_f1": 0.03,
     "recall_at_5": 0.03
   },
-  "updated": "2026-12-17"
+  "updated": "2026-12-18"
 }

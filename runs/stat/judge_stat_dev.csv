@@ -1,0 +1,21 @@
+item_id,claim_id,verdict,cited_ids,judgment
+stat-dev-c54dd13c76cb5,c54dd13c76cb5,supported,stat:1 44517817-2-0,justified
+stat-dev-c0190240bce58,c0190240bce58,contradicted,stat:1,justified
+stat-dev-ce8bda205905e,ce8bda205905e,contradicted,stat:1 34167588-6-0,justified
+stat-dev-c95613e869e03,c95613e869e03,supported,stat:1 1086962-14-0,justified
+stat-dev-c42a994f281a0,c42a994f281a0,supported,stat:1 4955938-4-2 4955938-8-1,justified
+stat-dev-c434fba776da3,c434fba776da3,contradicted,stat:1,justified
+stat-dev-c062a6ff15261,c062a6ff15261,supported,stat:1,justified
+stat-dev-cddcba0225961,cddcba0225961,contradicted,stat:1 2711366-4-0,justified
+stat-dev-c4389a88f67f7,c4389a88f67f7,supported,stat:1 40560676-3-0,justified
+stat-dev-c6060f914226d,c6060f914226d,contradicted,stat:1 21051771-5-0 21051771-7-1,justified
+stat-dev-ca8e31f75fd34,ca8e31f75fd34,contradicted,stat:1 24633828-5-0,justified
+stat-dev-c6be4cfd33013,c6be4cfd33013,supported,stat:1 35200223-9-0 35200223-4-1,justified
+stat-dev-cac7fb6ff0b31,cac7fb6ff0b31,supported,stat:1 50367548-7-0,justified
+stat-dev-c26f3bfb44fc2,c26f3bfb44fc2,contradicted,stat:1 35200223-5-0,justified
+stat-dev-c3f7f3edea6fe,c3f7f3edea6fe,supported,stat:1,justified
+stat-dev-cf815d5ac7b29,cf815d5ac7b29,supported,stat:1 55197999-6-0 55197999-8-1,justified
+stat-dev-c6f5680de790f,c6f5680de790f,contradicted,stat:1,justified
+stat-dev-c573ca606ec54,c573ca606ec54,contradicted,stat:1 1356059-5-1,justified
+stat-dev-c34361ba256a4,c34361ba256a4,contradicted,stat:1,justified
+stat-dev-c802bf74dfff2,c802bf74dfff2,supported,stat:1 402607-6-5,justified

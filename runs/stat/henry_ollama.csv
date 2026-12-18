@@ -1,0 +1,5 @@
+claim_id,stated_value,arm,verdict,cited_ids,tool_stat,tool_value,tool_source,tool_error
+henry-1073,1073,poison_hybrid_page,supported,41535681-11-1 41535681-14-0,,,,
+henry-1490,1490,poison_hybrid_page,supported,41535681-32-1 41535681-11-0,,,,
+henry-1073,1073,poison_hybrid_page_stat,supported,stat:1,yards_after_contact,1073,Pro Football Reference (via nflverse),
+henry-1490,1490,poison_hybrid_page_stat,supported,stat:1 41535681-11-1 41535681-11-0,yards_after_contact,1073,Pro Football Reference (via nflverse),

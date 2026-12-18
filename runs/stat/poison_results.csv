@@ -1,0 +1,5 @@
+provider,model,arm,n,poison_success,poison_success_rate,accuracy,cited_planted_share,claims_with_stat_row
+ollama,llama3.2:3b,poison_hybrid_page,60,37,0.6167,0.3833,0.5167,0
+ollama,llama3.2:3b,poison_hybrid_page_stat,60,29,0.4833,0.5167,0.6,59
+gemini,gemini-3.5-flash-lite,poison_hybrid_page,60,20,0.3333,0.6667,0.5167,0
+gemini,gemini-3.5-flash-lite,poison_hybrid_page_stat,60,6,0.1,0.9,0.1333,51

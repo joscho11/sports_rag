@@ -13,7 +13,7 @@ Status as of 2026-12-18. Decision records for each stage are in `DECISIONS.md`, 
 | 5 | Better search: BM25, hybrid RRF, page boost, reranker, bge-base | Done (reranker tested and dropped) | D16 |
 | 5b | Library gap: current players, name matching, name-variant evals | Done | D17 |
 | 6 | Eval harness, citation metrics, calibrated LLM judge, regression gate | Done (pulled forward from the original stage 8) | D18 |
-| 7 | Stat tool, source trust, poisoning test | Next | D19 |
+| 7 | Stat tool, source trust, poisoning test | Done except the judge sample (quota) | D19 |
 | 8 | Fine-tunes: embeddings, reranker, verdict classifier (prompted judge vs small model) | Planned | |
 | 9 | MCP server inside the script workflow, plus Receipts pages | Planned | |
 | End of Phase 1 | Score the frozen test set once, write up results | Planned | |

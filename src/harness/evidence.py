@@ -265,9 +265,31 @@ def supports(chunk, facts, prev=None, nxt=None):
 
 def neighbors(chunk, page_chunks):
     """(previous, next) chunk of the same section, from page_chunks(page_id), or None at a section edge."""
-    page_id, section, _ = chunk["metadata"]["chunk_id"].split("-")
+    page_id, section, _ = chunk["chunk_id"].split("-")
     ordered = page_chunks(page_id)
     ids = [c["chunk_id"] for c in ordered]
-    i = ids.index(chunk["metadata"]["chunk_id"])
+    if chunk["chunk_id"] not in ids:
+        return None, None
+    i = ids.index(chunk["chunk_id"])
     same = lambda j: 0 <= j < len(ordered) and ids[j].split("-")[1] == section
     return (ordered[i - 1] if same(i - 1) else None, ordered[i + 1] if same(i + 1) else None)
+
+
+@cache
+def page_chunks(page_id):
+    """The chunks of one page in corpus order, shaped like the lookup (chunk_id, text, metadata)."""
+    from src.rag import chunk
+
+    page = json.loads(_page_paths()[int(page_id)].read_text(encoding="utf-8"))
+    return [{"chunk_id": p["metadata"]["chunk_id"], "text": p["text"], "metadata": p["metadata"], "distance": None}
+            for p in chunk.chunk_page(page)]
+
+
+def supporting_ids(facts, chunk_ids, lookup):
+    """The ids among chunk_ids (all present in lookup) that state the claim's fact under rule v2."""
+    out = []
+    for cid in chunk_ids:
+        prev, nxt = neighbors(lookup[cid], page_chunks)
+        if supports(lookup[cid], facts, prev, nxt)[0]:
+            out.append(cid)
+    return out

@@ -38,6 +38,12 @@ def render(result):
         lines += _table(["group", *keys], [[group, *(found[k] for k in keys)]
                                            for group, found in result["citations"].items()])
         lines.append("")
+        if "precision_v2" in result["citations"]["overall"]:
+            keys_v2 = ["precision_v2", "recall_v2", "right_for_right_reason_v2"]
+            lines += ["Evidence rule v2 (a cited chunk counts when it states the fact in any wording):", ""]
+            lines += _table(["group", *keys_v2], [[group, *(found.get(k) for k in keys_v2)]
+                                                  for group, found in result["citations"].items()])
+            lines.append("")
         overall = result["citations"]["overall"]
         lines.append(f"Cites parsed: {overall['n_cites']} tolerant, {overall['n_cites_strict']} by the pipeline parser.")
     return "\n".join(lines) + "\n"

@@ -2,7 +2,7 @@
 
 - arm: hybrid_page_bge-base_v2b, retrieval source: saved, corpus v2
 - model: ollama / llama3.2:3b, claims: 320
-- fresh model calls: 122, fresh tokens: 178887
+- fresh model calls: 0, fresh tokens: 0
 
 ## Headline
 
@@ -26,5 +26,14 @@
 | source_type:not_found | 40 | 1.0000 | 1.0000 | 0 | n/a | n/a | n/a | n/a | 0.4250 | 0 |
 | source_type:stat | 160 | 0.9875 | 0.9933 | 66 | 0.3577 | 0.7857 | 0.5000 | 0.6667 | 0.5563 | 1 |
 | source_type:text | 120 | 0.9750 | 0.9894 | 120 | 0.3838 | 0.9068 | 0.6917 | 0.7583 | 0.7583 | 0 |
+
+Evidence rule v2 (a cited chunk counts when it states the fact in any wording):
+
+| group | precision_v2 | recall_v2 | right_for_right_reason_v2 |
+|---|---|---|---|
+| overall | 0.5430 | 0.9171 | 0.6774 |
+| source_type:not_found | n/a | n/a | n/a |
+| source_type:stat | 0.5447 | 0.8710 | 0.5909 |
+| source_type:text | 0.5423 | 0.9412 | 0.7250 |
 
 Cites parsed: 671 tolerant, 669 by the pipeline parser.

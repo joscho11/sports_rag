@@ -96,3 +96,22 @@ def holdout_disagreements(rows):
         if (r["verdict"] == r["label"]) != (r["judgment"] == "justified"):
             out.append({k: r[k] for k in ("claim_id", "label", "verdict", "judgment")})
     return sorted(out, key=lambda r: r["claim_id"])
+
+
+def by_source(rows):
+    """Agreement with the truth for each answer provider's items: n, agreement, and the justified-class scores.
+
+    rows have answer_provider, truth and judgment.
+    """
+    out = []
+    for name in sorted({r["answer_provider"] for r in rows}):
+        mine = [r for r in rows if r["answer_provider"] == name]
+        table = confusion([r["truth"] for r in mine], [r["judgment"] for r in mine])
+        classes = class_scores(table)
+        agree = sum(r["truth"] == _call(r["judgment"]) for r in mine)
+        out.append({"answer_provider": name, "n": len(mine), "agreement": agree / len(mine), "confusion": table,
+                    "justified_precision": classes["justified"]["precision"],
+                    "justified_recall": classes["justified"]["recall"],
+                    "not_justified_precision": classes["not_justified"]["precision"],
+                    "not_justified_recall": classes["not_justified"]["recall"]})
+    return out

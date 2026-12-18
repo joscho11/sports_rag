@@ -11,7 +11,7 @@ import time
 from src import llm, runs
 from src.evals import core, run as closed_book
 from src.evals.core import EVALS, LABELS, PRIVATE
-from src.harness import citations, config, scorecard
+from src.harness import citations, config, evidence, scorecard
 from src.harness.cacheonly import CacheMiss, CacheOnly
 
 CLASSIFICATION_KEYS = ["provider", "group", "value", "n", "accuracy", "macro_f1",
@@ -140,6 +140,7 @@ def claim_records(data, replies, cfg):
 
     rows, _ = rag_run.retrieval_rows(data["claims"], data["retrieved"], data["sidecar"], data["pages"])
     out = []
+    facts = [evidence.build_facts(c, g) if g else None for c, g in zip(data["claims"], data["gold"], strict=True)]
     for i, (claim, row) in enumerate(zip(data["claims"], rows, strict=True)):
         top5 = [c["chunk_id"] for c in data["retrieved"][i][:cfg["k_prompt"]]]
         found = {"claim_id": claim["claim_id"], "label": claim["label"], "source_type": claim["source_type"],
@@ -149,7 +150,7 @@ def claim_records(data, replies, cfg):
             cited = reply["cites_tolerant"]
             found |= {"predicted": reply["predicted"], "cited": cited, "n_cites_strict": len(reply["cites"]),
                       **citations.score_claim(top5, cited, reply["predicted"], claim["label"], data["gold"][i],
-                                              data["lookup"])}
+                                              data["lookup"], facts[i])}
         out.append(found)
     return out, rows
 
@@ -261,6 +262,9 @@ def print_summary(result, directory, seconds):
         c = result["citations"]["overall"]
         parts.append(f"citations: valid {c['validity_claim']}  precision {c['precision']}  recall {c['recall']}  "
                      f"right_for_right_reason {c['right_for_right_reason']}  uncited {c['uncited_verdicts']}")
+        if "precision_v2" in c:
+            parts.append(f"citations v2: precision {c['precision_v2']}  recall {c['recall_v2']}  "
+                         f"right_for_right_reason {c['right_for_right_reason_v2']}")
     parts.append(f"fresh model calls: {result['fresh_calls']}  fresh tokens: {result['fresh_tokens']}")
     parts.append(f"wrote {directory}  ({seconds:.1f}s)")
     print("\n".join(parts))

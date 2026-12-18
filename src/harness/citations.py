@@ -7,6 +7,7 @@ Claims with no gold text (not_found, or nflverse-only stat claims) are not eligi
 
 import re
 
+from src.harness import evidence
 from src.rag import metrics
 
 ANSWERS = ("supported", "contradicted")  # verdicts that should come with a citation
@@ -26,19 +27,29 @@ def parse_cites_tolerant(reply):
     return list(dict.fromkeys(i for i in parts if i and i.lower() not in STOPWORDS))
 
 
-def score_claim(shown_ids, cited, verdict, label, gold, lookup):
-    """Per-claim facts that the summary counts. shown_ids are the chunks in the prompt, cited the ids named."""
+def score_claim(shown_ids, cited, verdict, label, gold, lookup, facts=None):
+    """Per-claim facts that the summary counts. shown_ids are the chunks in the prompt, cited the ids named.
+
+    With facts (evidence.build_facts) the rule-v2 fields are added beside the gold-text ones: a cited chunk
+    "supports" when it states the claim's fact in any wording.
+    """
     shown = set(shown_ids)
     valid = [i for i in cited if i in shown]
     eligible = bool(gold)
     hits = [i for i in valid if i in lookup and metrics.is_hit(lookup[i], gold)] if eligible else []
-    return {
+    found = {
         "n_cites": len(cited), "n_valid_cites": len(valid), "cites_valid": len(valid) == len(cited),
         "eligible": eligible, "n_hit_cites": len(hits), "cites_gold": bool(hits),
         "gold_shown": eligible and any(i in lookup and metrics.is_hit(lookup[i], gold) for i in shown_ids),
         "correct": verdict == label,
         "uncited_verdict": verdict in ANSWERS and not cited,
     }
+    if facts is not None and eligible:
+        support = evidence.supporting_ids(facts, [i for i in valid if i in lookup], lookup)
+        shown_support = evidence.supporting_ids(facts, [i for i in shown_ids if i in lookup], lookup)
+        found |= {"n_support_cites": len(support), "cites_support": bool(support),
+                  "support_shown": bool(shown_support)}
+    return found
 
 
 def _share(part, whole):
@@ -51,6 +62,8 @@ def summarize(records):
     precision is micro over cited chunks of eligible claims, and an invalid cited id counts as a miss.
     recall is over eligible claims whose gold was shown. right_for_right_reason is a correct verdict
     that also cites a gold chunk, over eligible claims, next to plain accuracy on the same claims.
+    The *_v2 numbers count a cited chunk when it states the fact under evidence rule v2, so they are never
+    below the gold-text numbers.
     """
     eligible = [r for r in records if r["eligible"]]
     shown_gold = [r for r in eligible if r["gold_shown"]]
@@ -58,7 +71,7 @@ def summarize(records):
     cites = sum(r["n_cites"] for r in records)
     cited_by_eligible = sum(r["n_cites"] for r in eligible)
     uncited = sum(r["uncited_verdict"] for r in records)
-    return {
+    found = {
         "n_claims": len(records),
         "n_cites": cites,
         "n_cites_strict": sum(r.get("n_cites_strict", 0) for r in records),
@@ -79,6 +92,16 @@ def summarize(records):
         "uncited_verdict_share": _share(uncited, len(records)),
         "cited_nothing_share": _share(len(records) - len(citing), len(records)),
     }
+    if eligible and "n_support_cites" in eligible[0]:
+        shown_support = [r for r in eligible if r["support_shown"]]
+        found |= {
+            "precision_v2": _share(sum(r["n_support_cites"] for r in eligible), cited_by_eligible),
+            "n_support_shown": len(shown_support),
+            "recall_v2": _share(sum(r["cites_support"] for r in shown_support), len(shown_support)),
+            "right_for_right_reason_v2": _share(sum(r["correct"] and r["cites_support"] for r in eligible),
+                                                len(eligible)),
+        }
+    return found
 
 
 def summarize_groups(records):

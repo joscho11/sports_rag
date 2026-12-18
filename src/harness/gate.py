@@ -1,8 +1,9 @@
 """Regression gate: a frozen 60-claim slice of dev, scored from saved retrieval and cached replies only.
 
-Retrieval and answers are measured apart. Retrieval needs the saved dev retrieval (or the local corpus).
-Answers need the cached model replies. Nothing here calls a model or the network: answers go through
-CacheOnly, so a missing reply is counted and reported instead of fetched.
+Retrieval and answers are measured apart. Retrieval re-runs the live local retriever on the 60 claims, so a
+change to the index, matcher or fusion shows up (replaying saved ranks could not). Answers replay cached
+model replies on the saved top-5. Nothing here calls a model or the network: answers go through CacheOnly,
+so a missing reply is counted and reported instead of fetched.
 """
 
 import argparse
@@ -12,6 +13,7 @@ import random
 import subprocess
 from datetime import datetime, timezone
 
+from src import llm
 from src.evals import core
 from src.harness import citations, config, runner
 from src.harness.cacheonly import CacheOnly
@@ -114,6 +116,8 @@ def _check_inputs(cfg):
 
     saved = runner.saved_path(cfg, "dev").exists()
     corpus = (config.ROOT / "data" / "raw" / "wikipedia").is_dir()
+    if cfg["retrieval_source"] == "live" and not corpus:
+        raise GateSkipped("no corpus under data/raw/wikipedia; the live retrieval gate needs it")
     if not saved and not corpus:
         raise GateSkipped("no saved dev retrieval and no corpus under data/raw/wikipedia; "
                           "the retrieval gate needs one of them")
@@ -132,10 +136,10 @@ def prepare_subset(cfg, subset=None):
 
 
 def measure_retrieval(cfg, data=None):
-    """Recall at 5 over the eligible claims. Uses saved retrieval when present, else the local retriever."""
+    """Recall at 5 over the eligible claims, from the live local retriever (embeddings and index on this machine)."""
     from src.rag import run as rag_run
 
-    data = data or prepare_subset(cfg)
+    data = data or prepare_subset({**cfg, "retrieval_source": "live"})
     rows, _ = rag_run.retrieval_rows(data["claims"], data["retrieved"], data["sidecar"], data["pages"])
     summary = metrics.summary([row["rank"] for row in rows if row["eligible"]])
     return {"recall_at_5": summary["recall_5"], "recall_at_1": summary["recall_1"],
@@ -164,16 +168,54 @@ def measure_answers(cfg, data):
 
 
 def measure(cfg, subset=None):
-    """All three gate metrics for the frozen subset, under the cache-only guard."""
-    data = prepare_subset(cfg, subset)
-    retrieval = measure_retrieval(cfg, data)
-    answers = measure_answers(cfg, data)
+    """All three gate metrics for the frozen subset: live retrieval, cached answers on the saved top-5."""
+    subset = subset or load_subset()
+    retrieval = measure_retrieval(cfg, prepare_subset({**cfg, "retrieval_source": "live"}, subset))
+    answers = measure_answers(cfg, prepare_subset(cfg, subset))
     return {"n": answers["n"], "recall_at_5": retrieval["recall_at_5"], "n_eligible": retrieval["n_eligible"],
             "macro_f1": answers["macro_f1"], "citation_precision": answers["citation_precision"],
             "missing_replies": answers["missing_replies"], "fresh_calls": answers["fresh_calls"]}
 
 
 # --- Comparing and the baseline file -----------------------------------------
+
+def cache_present():
+    """True when the local model-reply cache folder exists and holds anything."""
+    return llm.CACHE_DIR.is_dir() and any(llm.CACHE_DIR.iterdir())
+
+
+def inputs_changed(cfg, baseline, subset=None):
+    """Names of the baseline's recorded inputs that no longer match: the prompt file and the config hash."""
+    subset = subset or load_subset()
+    changed = []
+    if _sha_file(config.ROOT / cfg["prompt"]) != baseline["prompt_sha256"]:
+        changed.append("prompt file")
+    if config.run_hash(cfg, "dev", subset_sha256=subset["claim_ids_sha256"]) != baseline["config_hash"]:
+        changed.append("config hash")
+    return changed
+
+
+def answers_verdict(cfg, answers, baseline, subset=None):
+    """("skip" | "fail" | "ok", message) for the answers gate.
+
+    It skips only when the cache folder is absent, as on CI. Missing replies with a cache present fail the
+    gate: a changed prompt or config makes every cached reply miss, and quietly skipping would let that
+    change through unchecked.
+    """
+    if not answers["missing_replies"]:
+        return "ok", ""
+    if not cache_present():
+        return "skip", (f"no model-reply cache at {llm.CACHE_DIR}; the answer gate needs it and never calls a "
+                        "model")
+    changed = inputs_changed(cfg, baseline, subset)
+    if changed:
+        return "fail", (f"the {' and '.join(changed)} changed since the baseline and {answers['missing_replies']} of "
+                        f"{answers['n']} cached replies are missing, so the answers cannot be replayed. "
+                        "Re-baseline deliberately (run the new configuration with --allow-fresh, then "
+                        "python -m src.harness baseline --update --reason TEXT) or run with fresh calls.")
+    return "fail", (f"{answers['missing_replies']} of {answers['n']} cached replies are missing although the "
+                    "prompt and config match the baseline; restore the reply cache (data/raw/llm_cache).")
+
 
 def compare(measured, baseline, keys=METRICS):
     """Failure messages for every key that dropped more than its tolerance below the baseline. [] means pass."""
@@ -235,10 +277,11 @@ def check_baseline():
     subset = load_subset()
     if baseline["subset_sha256"] != subset["claim_ids_sha256"]:
         raise GateError("baseline.json was recorded for a different subset; re-run baseline --update")
-    measured = measure(config.load(DEFAULT_CONFIG), subset)
-    if measured["missing_replies"]:
-        raise SystemExit(f"Cannot check: {measured['missing_replies']} of {measured['n']} cached replies are "
-                         "missing.")
+    cfg = config.load(DEFAULT_CONFIG)
+    measured = measure(cfg, subset)
+    status, message = answers_verdict(cfg, measured, baseline, subset)
+    if status != "ok":
+        raise SystemExit(f"Cannot check: {message}")
     failed = False
     for key in METRICS:
         problems = compare(measured, baseline, keys=(key,))

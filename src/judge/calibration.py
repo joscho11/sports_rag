@@ -11,7 +11,7 @@ import random
 from functools import cache
 
 from src import llm
-from src.harness import citations, config, runner
+from src.harness import citations, config, evidence, runner
 from src.harness.cacheonly import CacheOnly
 from src.rag import metrics
 
@@ -106,31 +106,31 @@ def page_paths():
             if f["id"].startswith("wikipedia:")}
 
 
-@cache
 def page_chunks(page_id):
     """The chunks of one page in corpus order, as dicts shaped like the lookup."""
-    from src.rag import chunk
-
-    page = json.loads(page_paths()[str(page_id)].read_text(encoding="utf-8"))
-    return [{"chunk_id": p["metadata"]["chunk_id"], "text": p["text"], "metadata": p["metadata"], "distance": None}
-            for p in chunk.chunk_page(page)]
+    return evidence.page_chunks(page_id)
 
 
-def make_swap(rec, lookup, pages):
+def make_swap(rec, lookup, pages, holds=None, replace=None):
     """The swapped version of a positive record, or None when no usable replacement exists.
 
     Every cited gold chunk is replaced by a chunk of the same page that lacks the gold, preferring one that is
     already shown. A replacement that was not shown takes the place of the lowest-ranked shown chunk that is
     neither gold nor cited. pages(page_id) gives that page's chunks in corpus order.
+
+    holds(chunk) says whether a chunk carries the evidence (default: contains the gold text) and replace lists
+    the cited chunks to swap out (default: the cited gold chunks). Rule v2 passes its own pair.
     """
     gold = rec["_gold"]
+    holds = holds or (lambda chunk: metrics.is_hit(chunk, gold))
+    replace = rec["gold_cited"] if replace is None else replace
     lookup = dict(lookup)
     shown, cited = list(rec["shown_ids"]), list(rec["cited_ids"])
     swapped_from, swapped_to = [], []
-    for gid in rec["gold_cited"]:
+    for gid in replace:
         page_id = lookup[gid]["metadata"]["page_id"]
         taken = set(cited) | set(swapped_to)
-        sameness = [c for c in pages(page_id) if not metrics.is_hit(c, gold) and c["chunk_id"] not in taken]
+        sameness = [c for c in pages(page_id) if not holds(c) and c["chunk_id"] not in taken]
         in_shown = [c for c in sameness if c["chunk_id"] in shown]
         if in_shown:
             pick = in_shown[0]
@@ -143,14 +143,15 @@ def make_swap(rec, lookup, pages):
         lookup[pick["chunk_id"]] = pick
         if pick["chunk_id"] not in shown:
             spots = [i for i in range(len(shown) - 1, -1, -1)
-                     if shown[i] not in cited and not metrics.is_hit(lookup[shown[i]], gold)]
+                     if shown[i] not in cited and not holds(lookup[shown[i]])]
             if not spots:
                 return None
             shown[spots[0]] = pick["chunk_id"]
         cited[cited.index(gid)] = pick["chunk_id"]
         swapped_from.append(gid)
         swapped_to.append(pick["chunk_id"])
-    return {**rec, "shown_ids": shown, "cited_ids": cited, "gold_cited": [], "swapped_from": swapped_from,
+    return {**rec, "shown_ids": shown, "cited_ids": cited, "gold_cited": [], "supporting": [],
+            "swapped_from": swapped_from,
             "swapped_to": swapped_to, "swap_in_shown": all(c in rec["shown_ids"] for c in swapped_to)}
 
 
@@ -267,3 +268,162 @@ def build(seed=SEED, write=True):
     return {"counts": counts, "n": len(items), "selfpref": len(selfpref), "holdout": len(holdout),
             "sha256": hashlib.sha256(to_bytes(items)).hexdigest(),
             "answers": {s: len(r) for s, r in records.items()}}
+
+
+# --- Calibration v2: labels from evidence rule v2 and balanced answer sources -------------------------
+
+CALIBRATION_V2 = EVALS / "judge_calibration_dev_v2.jsonl"
+CALIBRATION_V2_SHA = EVALS / "judge_calibration_dev_v2.sha256"
+SELFPREF_V2 = EVALS / "judge_selfpref_dev_v2.jsonl"
+SEED_V2 = 20261218
+# (positives, wrong verdicts, cites that lack the fact, swaps) wanted from each answer source group
+GROUP_PLAN = {"gemini": (38, 2, 0, 35), "ollama": (37, 12, 20, 6)}
+NATURAL_CAPS = {"wrong_verdict": 12, "cites_lack_fact": 20}
+KIND_ORDER_V2 = ("wrong_verdict", "cites_lack_fact", "swap", "positive")
+
+
+def _holds_fn(facts, rec_lookup):
+    def holds(chunk):
+        prev, nxt = evidence.neighbors(chunk, page_chunks)
+        return evidence.supports(chunk, facts, prev, nxt)[0]
+    return holds
+
+
+def records_v2(source, data):
+    """source_records plus the rule-v2 view: which valid cited chunks state the fact, and the v2 truth."""
+    claims = {c["claim_id"]: (c, g) for c, g in zip(data["claims"], data["gold"])}
+    out = []
+    for rec in source_records(source, data):
+        claim, gold = claims[rec["claim_id"]]
+        rec["_facts"] = evidence.build_facts(claim, gold) if gold else None
+        rec["supporting"] = []
+        if rec["_facts"] and rec["eligible"]:
+            holds = _holds_fn(rec["_facts"], data["lookup"])
+            valid = [c for c in rec["cited_ids"] if c in rec["shown_ids"]]
+            rec["supporting"] = [c for c in valid if holds(data["lookup"][c])]
+        out.append(rec)
+    return out
+
+
+def is_justified_v2(rec):
+    return rec["verdict"] == rec["label"] and bool(rec["supporting"])
+
+
+def bucket_v2(rec):
+    """positive, wrong_verdict, cites_lack_fact, or None when the answer cannot be scored."""
+    if not rec["eligible"] or not rec["cited_ids"]:
+        return None
+    if rec["verdict"] != rec["label"]:
+        return "wrong_verdict"
+    return "positive" if rec["supporting"] else "cites_lack_fact"
+
+
+def swap_v2(rec, lookup, pages):
+    holds = _holds_fn(rec["_facts"], lookup)
+    swapped = make_swap(rec, lookup, pages, holds=holds, replace=rec["supporting"])
+    if swapped is None:
+        return None
+    # after the swap nothing cited may state the fact under rule v2
+    if any(holds(lookup[c]) for c in swapped["cited_ids"] if c in lookup):
+        return None
+    return swapped
+
+
+def select_calibration_v2(records_by_source, lookup, pages, seed=SEED_V2, plan=GROUP_PLAN):
+    """(items, counts): the v2 set. Each answer source group gives its planned number of items per kind.
+
+    A claim is used at most once per source group, so the same claim can appear once with a Gemini answer
+    and once with a llama answer but never twice with the same one. Natural negatives come first, then swaps
+    of positives fill the group's remaining quota, then positives.
+    """
+    rng = random.Random(seed)
+    pools = {}
+    for source, recs in records_by_source.items():
+        for rec in recs:
+            kind = bucket_v2(rec)
+            if kind:
+                pools.setdefault((rec["provider"], kind), []).append(rec)
+    chosen = {}
+    for provider, (n_pos, n_wrong, n_lack, n_swap) in plan.items():
+        used = set()
+        for kind, want in (("wrong_verdict", n_wrong), ("cites_lack_fact", n_lack)):
+            pool = sorted(pools.get((provider, kind), []), key=lambda r: (r["source"], r["claim_id"]))
+            rng.shuffle(pool)
+            picked = []
+            for rec in pool:
+                if len(picked) == want:
+                    break
+                if rec["claim_id"] not in used:
+                    used.add(rec["claim_id"])
+                    picked.append(rec)
+            chosen.setdefault(kind, []).extend(picked)
+            # a short pool is topped up with swaps so the group's negative count stays on plan
+            n_swap += want - len(picked)
+        pool = sorted(pools.get((provider, "positive"), []), key=lambda r: (r["source"], r["claim_id"]))
+        rng.shuffle(pool)
+        swaps = []
+        for rec in pool:
+            if len(swaps) == n_swap:
+                break
+            if rec["claim_id"] in used:
+                continue
+            made = swap_v2(rec, lookup, pages)
+            if made is not None:
+                used.add(rec["claim_id"])
+                swaps.append(made)
+        chosen.setdefault("swap", []).extend(swaps)
+        positives = []
+        for rec in pool:
+            if len(positives) == n_pos:
+                break
+            if rec["claim_id"] not in used:
+                used.add(rec["claim_id"])
+                positives.append(rec)
+        chosen.setdefault("positive", []).extend(positives)
+    items = [_item(r, kind, "justified" if kind == "positive" else "not_justified")
+             for kind, recs in chosen.items() for r in recs]
+    items.sort(key=lambda i: i["item_id"])
+    counts = {kind: {p: sum(r["provider"] == p for r in recs) for p in plan} for kind, recs in chosen.items()}
+    return items, counts
+
+
+def selfpref_v2(records_by_source, claim_ids):
+    """The same paired claims as the v1 self-preference file, truth from rule v2."""
+    gem = {r["claim_id"]: r for r in records_by_source["gemini_default"]}
+    lla = {r["claim_id"]: r for r in records_by_source["llama_default"]}
+    items = []
+    for cid in sorted(claim_ids):
+        for rec in (gem[cid], lla[cid]):
+            items.append(_item(rec, "selfpref", "justified" if is_justified_v2(rec) else "not_justified"))
+    items.sort(key=lambda i: i["item_id"])
+    return items
+
+
+def rule_effect(records_by_source):
+    """How many cited-without-gold answers (and cites) rule v2 now counts as supporting, per source."""
+    out = {}
+    for source, recs in records_by_source.items():
+        rows = [r for r in recs if bucket_of(r) == "cites_without_gold"]
+        out[source] = {"answers": len(rows), "answers_supported": sum(bool(r["supporting"]) for r in rows),
+                       "cites": sum(len(r["cited_ids"]) for r in rows),
+                       "cites_supported": sum(len(r["supporting"]) for r in rows)}
+    return out
+
+
+def build_v2(seed=SEED_V2, write=True):
+    """Build the v2 calibration and self-preference files. Returns a report dict."""
+    data = load_world("dev")
+    records = {s: records_v2(s, data) for s in SOURCES}
+    items, counts = select_calibration_v2(records, data["lookup"], page_chunks, seed)
+    v1_pairs = sorted({i["claim_id"] for i in read_items(SELFPREF)})
+    selfpref = selfpref_v2(records, v1_pairs)
+    if write:
+        write_items(CALIBRATION_V2, items)
+        CALIBRATION_V2_SHA.write_text(sha256_of_file(CALIBRATION_V2) + "\n", encoding="utf-8", newline="")
+        write_items(SELFPREF_V2, selfpref)
+    by_provider = {p: {t: sum(i["provider"] == p and i["truth"] == t for i in items)
+                       for t in ("justified", "not_justified")} for p in ("gemini", "ollama")}
+    return {"counts": counts, "n": len(items), "by_provider": by_provider, "selfpref": len(selfpref),
+            "sha256": hashlib.sha256(to_bytes(items)).hexdigest(), "rule_effect": rule_effect(records),
+            "selfpref_truth": {p: sum(i["provider"] == p and i["truth"] == "justified" for i in selfpref)
+                               for p in ("gemini", "ollama")}}

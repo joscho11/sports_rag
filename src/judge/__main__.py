@@ -1,8 +1,8 @@
 """Command line for the judge.
 
-    python -m src.judge build
-    python -m src.judge run --provider gemini --model ID --set calibration|selfpref|holdout [--limit N]
-    python -m src.judge report --provider gemini --model ID --set calibration|selfpref|holdout
+    python -m src.judge build [--version v1|v2]
+    python -m src.judge run --provider gemini --model ID --set calibration|selfpref|holdout|calibration_v2|selfpref_v2 [--limit N]
+    python -m src.judge report --provider gemini --model ID --set calibration|selfpref|holdout|calibration_v2|selfpref_v2
 
 run with --limit 0 only prints how many prompts there are and how many are already saved. Answers are cached,
 so a run that stops on the daily quota resumes by running the same command again.
@@ -18,7 +18,8 @@ from src import llm
 from src.judge import calibration, judge, stats
 
 OUT = calibration.ROOT / "runs" / "06_judge"
-SET_FILES = {"calibration": calibration.CALIBRATION, "selfpref": calibration.SELFPREF, "holdout": calibration.HOLDOUT}
+SET_FILES = {"calibration": calibration.CALIBRATION, "selfpref": calibration.SELFPREF, "holdout": calibration.HOLDOUT,
+             "calibration_v2": calibration.CALIBRATION_V2, "selfpref_v2": calibration.SELFPREF_V2}
 
 
 def slug(text):
@@ -44,7 +45,12 @@ def load_set(name):
 
 
 def build(args):
-    found = calibration.build(args.seed)
+    if args.version == "v2":
+        found = calibration.build_v2(args.seed or calibration.SEED_V2)
+        print(json.dumps(found, indent=2, sort_keys=True))
+        print("sha256", calibration.sha256_of_file(calibration.CALIBRATION_V2))
+        return
+    found = calibration.build(args.seed or calibration.SEED)
     print(json.dumps(found, indent=2, sort_keys=True))
     print("sha256", calibration.sha256_of_file(calibration.CALIBRATION))
 
@@ -89,10 +95,12 @@ def run(args):
 
 def report(args):
     rows = [json.loads(line) for line in run_path(args).read_text(encoding="utf-8").splitlines() if line]
-    if args.set == "calibration":
+    if args.set.startswith("calibration"):
         found = stats.summary([r["truth"] for r in rows], [r["judgment"] for r in rows])
         print(json.dumps(found, indent=2, sort_keys=True))
-    elif args.set == "selfpref":
+        for line in stats.by_source(rows):
+            print(json.dumps(line, sort_keys=True))
+    elif args.set.startswith("selfpref"):
         for line in stats.self_preference(rows):
             print(json.dumps(line, sort_keys=True))
     else:
@@ -104,7 +112,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m src.judge")
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build")
-    b.add_argument("--seed", type=int, default=calibration.SEED)
+    b.add_argument("--seed", type=int)
+    b.add_argument("--version", choices=("v1", "v2"), default="v1")
     for name in ("run", "report"):
         p = sub.add_parser(name)
         p.add_argument("--provider", required=True, choices=sorted(llm.PROVIDERS))

@@ -179,3 +179,37 @@ def test_calibration_items_obey_their_definitions(world):
             assert item["swapped_from"] and "swap_in_shown" in item
         if item["kind"] != "positive" and item["kind"] != "swap":
             assert item["truth"] == "not_justified"
+
+
+# --- v2 calibration ---------------------------------------------------------
+
+def test_by_source_splits_agreement_by_answer_provider():
+    rows = [{"answer_provider": "gemini", "truth": "justified", "judgment": "justified"},
+            {"answer_provider": "gemini", "truth": "not_justified", "judgment": "not_justified"},
+            {"answer_provider": "ollama", "truth": "justified", "judgment": "not_justified"},
+            {"answer_provider": "ollama", "truth": "not_justified", "judgment": "not_justified"}]
+    found = {r["answer_provider"]: r for r in stats.by_source(rows)}
+    assert found["gemini"]["agreement"] == 1.0 and found["ollama"]["agreement"] == 0.5
+    assert found["ollama"]["justified_recall"] == 0.0 and found["ollama"]["not_justified_recall"] == 1.0
+
+
+def test_saved_v2_calibration_is_balanced_hash_checked_and_text_free():
+    if not calibration.CALIBRATION_V2.exists():
+        pytest.skip("v2 calibration file not built")
+    items = calibration.read_items(calibration.CALIBRATION_V2)
+    assert calibration.sha256_of_file(calibration.CALIBRATION_V2) == calibration.CALIBRATION_V2_SHA.read_text().strip()
+    assert len(items) == 150 and len({i["item_id"] for i in items}) == 150
+    for truth in ("justified", "not_justified"):
+        by = {p: sum(i["provider"] == p and i["truth"] == truth for i in items) for p in ("gemini", "ollama")}
+        assert abs(by["gemini"] - by["ollama"]) <= 2, (truth, by)
+    assert {i["truth"] == "justified" for i in items if i["kind"] == "positive"} == {True}
+    assert all("text" not in i for i in items)
+
+
+def test_v2_selection_is_deterministic():
+    pytest.importorskip("src.rag.chunk")
+    if not calibration.CALIBRATION_V2.exists():
+        pytest.skip("corpus not built")
+    first = calibration.build_v2(write=False)
+    again = calibration.build_v2(write=False)
+    assert first["sha256"] == again["sha256"] == calibration.sha256_of_file(calibration.CALIBRATION_V2)

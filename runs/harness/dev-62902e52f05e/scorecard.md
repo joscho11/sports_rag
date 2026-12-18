@@ -27,4 +27,13 @@
 | source_type:stat | 160 | 1.0000 | 1.0000 | 66 | 0.7308 | 1.0000 | 0.8182 | 0.8485 | 0.7000 | 0 |
 | source_type:text | 120 | 1.0000 | 1.0000 | 120 | 0.6570 | 0.9407 | 0.9250 | 0.9833 | 0.9833 | 0 |
 
+Evidence rule v2 (a cited chunk counts when it states the fact in any wording):
+
+| group | precision_v2 | recall_v2 | right_for_right_reason_v2 |
+|---|---|---|---|
+| overall | 0.9400 | 0.9724 | 0.9355 |
+| source_type:not_found | n/a | n/a | n/a |
+| source_type:stat | 0.9872 | 0.9355 | 0.8485 |
+| source_type:text | 0.9186 | 0.9916 | 0.9833 |
+
 Cites parsed: 327 tolerant, 327 by the pipeline parser.

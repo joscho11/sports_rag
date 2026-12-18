@@ -53,9 +53,10 @@ def test_gate_answers():
     except gate.GateSkipped as error:
         pytest.skip(f"answer gate not run: {error}")
     answers = gate.measure_answers(cfg, data)
-    if answers["missing_replies"]:
-        pytest.skip(f"answer gate not run: {answers['missing_replies']} of {answers['n']} cached replies are "
-                    "missing from the local model cache (data/raw/llm_cache); the gate never calls a model")
+    status, message = gate.answers_verdict(cfg, answers, gate.load_baseline())
+    if status == "skip":
+        pytest.skip(f"answer gate not run: {message}")
+    assert status == "ok", message
     failures = gate.compare(answers, gate.load_baseline(), keys=("macro_f1", "citation_precision"))
     assert not failures, "; ".join(failures)
 
@@ -168,3 +169,64 @@ def test_measure_answers_reports_every_missing_reply_and_calls_nothing(monkeypat
     assert answers["fresh_calls"] == 0
     assert answers["macro_f1"] is None and answers["citation_precision"] is None
     assert not any(tmp_path.iterdir())
+
+
+# --- Answers gate: skip only without a cache folder -------------------------
+
+def missing_all(n=60):
+    return {"n": n, "missing_replies": n, "fresh_calls": 0, "macro_f1": None, "citation_precision": None}
+
+
+def test_answers_gate_skips_only_when_the_cache_folder_is_absent(monkeypatch, tmp_path):
+    cfg = config.load(gate.DEFAULT_CONFIG)
+    monkeypatch.setattr(llm, "CACHE_DIR", tmp_path / "no_such_folder")
+    status, message = gate.answers_verdict(cfg, missing_all(), gate.load_baseline())
+    assert status == "skip" and "no model-reply cache" in message
+
+
+def test_answers_gate_fails_when_a_prompt_change_misses_every_cached_reply(monkeypatch, tmp_path):
+    cfg = config.load(gate.DEFAULT_CONFIG)
+    (tmp_path / "some_reply.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(llm, "CACHE_DIR", tmp_path)
+    baseline = dict(gate.load_baseline(), prompt_sha256="0" * 64)
+    status, message = gate.answers_verdict(cfg, missing_all(), baseline)
+    assert status == "fail"
+    assert "prompt file" in message and "re-baseline deliberately" in message.lower() and "fresh calls" in message
+
+
+def test_answers_gate_fails_on_a_config_change_and_on_plain_missing_replies(monkeypatch, tmp_path):
+    cfg = config.load(gate.DEFAULT_CONFIG)
+    (tmp_path / "some_reply.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(llm, "CACHE_DIR", tmp_path)
+    changed = dict(gate.load_baseline(), config_hash="0" * 12)
+    status, message = gate.answers_verdict(cfg, missing_all(), changed)
+    assert status == "fail" and "config hash" in message
+    status, message = gate.answers_verdict(cfg, missing_all(), gate.load_baseline())
+    assert status == "fail" and "restore the reply cache" in message
+
+
+def test_answers_gate_is_ok_when_nothing_is_missing():
+    cfg = config.load(gate.DEFAULT_CONFIG)
+    answers = dict(missing_all(), missing_replies=0)
+    assert gate.answers_verdict(cfg, answers, gate.load_baseline()) == ("ok", "")
+
+
+# --- Retrieval gate re-runs the live retriever ------------------------------
+
+def test_retrieval_gate_asks_for_live_retrieval_and_fails_on_a_drop(monkeypatch):
+    from src.rag import run as rag_run
+
+    asked = []
+
+    def fake_prepare(cfg, subset=None):
+        asked.append(cfg["retrieval_source"])
+        return {"claims": [], "retrieved": [], "sidecar": {}, "pages": {}, "source": cfg["retrieval_source"]}
+
+    ranks = [None] * 20 + [1] * 22  # recall@5 of 22/42 is far below the baseline
+    monkeypatch.setattr(gate, "prepare_subset", fake_prepare)
+    monkeypatch.setattr(rag_run, "retrieval_rows", lambda *a: ([{"rank": r, "eligible": True} for r in ranks], None))
+    cfg = config.load(gate.DEFAULT_CONFIG)
+    measured = gate.measure_retrieval(cfg)
+    assert asked == ["live"] and measured["retrieval_source"] == "live"
+    failures = gate.compare(measured, gate.load_baseline(), keys=("recall_at_5",))
+    assert failures and failures[0].startswith("recall_at_5")

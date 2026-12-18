@@ -107,3 +107,38 @@ def test_groups_split_by_source_type():
 def test_strict_and_tolerant_counts_are_both_reported():
     out = citations.summarize([record(["7-0-0", "7-1-0"], "supported", "supported", strict=1)])
     assert out["n_cites"] == 2 and out["n_cites_strict"] == 1
+
+
+# --- Rule v2 numbers --------------------------------------------------------
+
+def facts_for_zed(text="Zed caught 7 passes in 1990."):
+    from src.harness import evidence
+
+    claim = {"text": text, "label": "supported", "mutation_type": "none", "gold_evidence": [{"type": "sentence"}]}
+    return evidence.build_facts(claim, GOLD, {7: "Zed Quarry"})
+
+
+def test_v2_counts_a_chunk_that_states_the_fact_in_other_words(monkeypatch):
+    from src.harness import evidence
+
+    monkeypatch.setattr(evidence, "page_chunks", lambda page_id: [])
+    lookup = {**LOOKUP, "7-2-0": {"chunk_id": "7-2-0", "text": "Zed Quarry > stats: 1990 | LAR | 7 | 90",
+                                   "metadata": {"page_id": 7, "chunk_id": "7-2-0", "prefix_len": 20}}}
+    shown = [*SHOWN, "7-2-0"]
+    found = citations.score_claim(shown, ["7-2-0"], "supported", "supported", GOLD, lookup, facts_for_zed())
+    assert found["n_hit_cites"] == 0 and not found["cites_gold"]
+    assert found["n_support_cites"] == 1 and found["cites_support"] and found["support_shown"]
+    out = citations.summarize([{**found, "source_type": "text", "n_cites_strict": 1}])
+    assert out["precision"] == 0.0 and out["precision_v2"] == 1.0
+    assert out["right_for_right_reason"] == 0.0 and out["right_for_right_reason_v2"] == 1.0
+    assert out["recall_v2"] == 1.0
+
+
+def test_v2_fields_are_absent_without_facts_and_v2_never_below_v1(monkeypatch):
+    from src.harness import evidence
+
+    monkeypatch.setattr(evidence, "page_chunks", lambda page_id: [])
+    found = record(["7-0-0", "9-0-0"], "supported", "supported")
+    assert "n_support_cites" not in found and "precision_v2" not in citations.summarize([found])
+    with_facts = citations.score_claim(SHOWN, ["7-0-0", "9-0-0"], "supported", "supported", GOLD, LOOKUP, facts_for_zed())
+    assert with_facts["n_support_cites"] >= with_facts["n_hit_cites"] == 1

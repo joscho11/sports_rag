@@ -16,3 +16,4 @@ bm25s==0.3.17
 chromadb==1.5.9
 numpy==2.4.6
 rapidfuzz==3.14.7
+duckdb==2.0.1

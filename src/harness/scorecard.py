@@ -46,4 +46,7 @@ def render(result):
             lines.append("")
         overall = result["citations"]["overall"]
         lines.append(f"Cites parsed: {overall['n_cites']} tolerant, {overall['n_cites_strict']} by the pipeline parser.")
+    if result.get("stat"):
+        lines += ["", "## Stat tool", ""]
+        lines += _table(["measure", "value"], [[key, value] for key, value in result["stat"].items()])
     return "\n".join(lines) + "\n"

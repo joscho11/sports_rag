@@ -165,7 +165,7 @@ def ask(monkeypatch):
     """Fake the model. Returns the list of prompts it was sent; set ask.text to change its reply."""
     sent = []
 
-    def complete_cached(prompt, provider):
+    def complete_cached(prompt, provider, model=None):
         sent.append(prompt)
         return {"text": ask.text, "model": "fake-model", "latency_s": 1.5, "input_tokens": 100,
                 "output_tokens": 9, "provider": provider, "cached": False}

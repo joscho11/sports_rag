@@ -17,6 +17,7 @@ RETRIEVAL_SOURCES = ("saved", "live")
 METRIC_GROUPS = ("classification", "retrieval", "citations")
 KEYS = ("corpus", "retriever", "matcher", "embed_model", "k_retrieve", "k_prompt", "prompt", "provider", "model",
         "retrieval_source", "metrics")
+OPTIONAL_KEYS = ("stat_tool",)  # left out of older configs so their run hashes do not move
 
 
 def load(path, **overrides):
@@ -27,7 +28,7 @@ def load(path, **overrides):
 
 
 def check(cfg):
-    unknown = set(cfg) - set(KEYS)
+    unknown = set(cfg) - set(KEYS) - set(OPTIONAL_KEYS)
     missing = set(KEYS) - set(cfg)
     if unknown or missing:
         raise ValueError(f"config keys: unknown {sorted(unknown)}, missing {sorted(missing)}")
@@ -39,6 +40,10 @@ def check(cfg):
         raise ValueError(f"metrics must be a subset of {METRIC_GROUPS}")
     if not 0 < cfg["k_prompt"] <= cfg["k_retrieve"] <= 50:
         raise ValueError("need 0 < k_prompt <= k_retrieve <= 50")
+    if not isinstance(cfg.get("stat_tool", False), bool):
+        raise ValueError("stat_tool must be true or false")
+    if cfg.get("stat_tool") and cfg["retriever"] != "hybrid_page":
+        raise ValueError("stat_tool is only defined on top of the hybrid_page retriever")
     return cfg
 
 

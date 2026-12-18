@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 from src import llm
 from src.evals import core
-from src.harness import citations, config, runner
+from src.harness import citations, config, runner, statarm
 from src.harness.cacheonly import CacheOnly
 from src.rag import metrics
 
@@ -114,6 +114,8 @@ def subset_claims(subset):
 def _check_inputs(cfg):
     from src.rag import run as rag_run
 
+    if statarm.enabled(cfg) and not statarm.DB_PATH.exists():
+        raise GateSkipped(f"no stat database at {statarm.DB_PATH}; the stat tool arm needs it")
     saved = runner.saved_path(cfg, "dev").exists()
     corpus = (config.ROOT / "data" / "raw" / "wikipedia").is_dir()
     if cfg["retrieval_source"] == "live" and not corpus:
@@ -190,7 +192,8 @@ def inputs_changed(cfg, baseline, subset=None):
     changed = []
     if _sha_file(config.ROOT / cfg["prompt"]) != baseline["prompt_sha256"]:
         changed.append("prompt file")
-    if config.run_hash(cfg, "dev", subset_sha256=subset["claim_ids_sha256"]) != baseline["config_hash"]:
+    found = config.run_hash(cfg, "dev", subset_sha256=subset["claim_ids_sha256"], **statarm.hash_parts(cfg))
+    if found != baseline["config_hash"]:
         changed.append("config hash")
     return changed
 
@@ -260,7 +263,7 @@ def write_baseline(reason):
         "n": measured["n"],
         "subset_sha256": subset["claim_ids_sha256"],
         "prompt_sha256": _sha_file(config.ROOT / cfg["prompt"]),
-        "config_hash": config.run_hash(cfg, "dev", subset_sha256=subset["claim_ids_sha256"]),
+        "config_hash": config.run_hash(cfg, "dev", subset_sha256=subset["claim_ids_sha256"], **statarm.hash_parts(cfg)),
         "updated": datetime.now(timezone.utc).date().isoformat(),
         "reason": reason,
         "git": _git_short_sha(),

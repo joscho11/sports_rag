@@ -14,6 +14,7 @@ RETRIEVE_K = 20  # chunks fetched per claim (retrieval is scored on all of them)
 PROMPT_K = 5  # chunks the model actually sees
 PROMPT_VERSION = "rag_v1"
 PROMPT = llm.ROOT / "configs" / "prompts" / f"{PROMPT_VERSION}.txt"
+STAT_PROMPT = llm.ROOT / "configs" / "prompts" / "rag_v2.txt"  # only for claims with stat rows
 PARSER_VERSION = closed_book.PARSER_VERSION  # the verdict is read exactly as in the closed-book baseline
 
 
@@ -29,18 +30,20 @@ def retrieve(claims, model, collection, k=RETRIEVE_K):
 
 
 @cache
-def _template():
-    return PROMPT.read_text(encoding="utf-8")
+def _template(path):
+    return path.read_text(encoding="utf-8")
 
 
-def build_prompt(claim_text, chunks):
+def build_prompt(claim_text, chunks, stat_passages=()):
     """The prompt text: the instructions, each chunk as "[chunk_id] text", then the claim.
 
     The two placeholders are filled in a single pass, so braces inside article text stay as they are.
+    Stat passages go ahead of the chunks and switch to the prompt that ranks them above Wikipedia.
     """
-    shown = "\n\n".join(f"[{chunk['chunk_id']}] {chunk['text']}" for chunk in chunks)
+    shown = "\n\n".join(f"[{chunk['chunk_id']}] {chunk['text']}" for chunk in [*stat_passages, *chunks])
     values = {"{chunks}": shown, "{claim}": claim_text}
-    return re.sub(r"\{chunks\}|\{claim\}", lambda match: values[match[0]], _template())
+    return re.sub(r"\{chunks\}|\{claim\}", lambda match: values[match[0]],
+                  _template(STAT_PROMPT if stat_passages else PROMPT))
 
 
 def parse_cites(reply):
@@ -52,17 +55,17 @@ def parse_cites(reply):
     return list(dict.fromkeys(i for i in ids if i and i.lower() != "none"))
 
 
-def answer_claim(claim, retrieved, provider):
-    """Ask the model about one claim, showing it the top PROMPT_K retrieved chunks.
+def answer_claim(claim, retrieved, provider, model=None, k=PROMPT_K, stat_passages=()):
+    """Ask the model about one claim, showing it the top k retrieved chunks.
 
     Returns predicted (the verdict, or "unreadable"), cites (ids the model named), cites_valid
     (True when every cited id was among the chunks it was shown; also True when it cited nothing),
     plus the reply text, model name, latency and token counts.
     """
-    shown = retrieved[:PROMPT_K]
-    reply = llm.complete_cached(build_prompt(claim["text"], shown), provider)
+    shown = retrieved[:k]
+    reply = llm.complete_cached(build_prompt(claim["text"], shown, stat_passages), provider, model=model)
     cites = parse_cites(reply["text"])
-    shown_ids = {chunk["chunk_id"] for chunk in shown}
+    shown_ids = {chunk["chunk_id"] for chunk in [*stat_passages, *shown]}
     return {"predicted": closed_book.parse_verdict(reply["text"]) or "unreadable",
             "cites": cites, "cites_valid": all(i in shown_ids for i in cites),
             "reply": reply["text"], "model": reply["model"], "latency_s": reply["latency_s"],

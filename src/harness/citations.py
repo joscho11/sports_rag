@@ -27,6 +27,30 @@ def parse_cites_tolerant(reply):
     return list(dict.fromkeys(i for i in parts if i and i.lower() not in STOPWORDS))
 
 
+def is_stat_id(cite):
+    return cite.startswith("stat:")
+
+
+def matches_gold(row, ref):
+    """True when a stat row is the table cell a gold reference of type "stat" points at."""
+    if ref["type"] != "stat" or row.get("column") != ref["column"]:
+        return False
+    if ref["table"] == "player_stats_reg":
+        return row.get("entity_id") == ref["player_id"] and row.get("season") == ref["season"]
+    return ref["table"] == "schedules" and row.get("game_id") == ref["game_id"]
+
+
+def score_stat(rows, cited, refs):
+    """Per-claim stat citation fields. rows are the stat rows shown, in passage order; refs the gold evidence."""
+    shown = {f"stat:{number}": row for number, row in enumerate(rows, start=1)}
+    mine = [i for i in cited if is_stat_id(i)]
+    matching = {i for i, row in shown.items() if any(matches_gold(row, ref) for ref in refs)}
+    return {"n_stat_shown": len(shown), "n_stat_cites": len(mine),
+            "n_invalid_stat_cites": sum(i not in shown for i in mine),
+            "n_match_stat_cites": sum(i in matching for i in mine),
+            "stat_gold": any(ref["type"] == "stat" for ref in refs), "stat_match_shown": bool(matching)}
+
+
 def score_claim(shown_ids, cited, verdict, label, gold, lookup, facts=None):
     """Per-claim facts that the summary counts. shown_ids are the chunks in the prompt, cited the ids named.
 
@@ -34,6 +58,9 @@ def score_claim(shown_ids, cited, verdict, label, gold, lookup, facts=None):
     "supports" when it states the claim's fact in any wording.
     """
     shown = set(shown_ids)
+    uncited = verdict in ANSWERS and not cited  # taken before stat ids are dropped: citing a stat row is citing
+    n_all = len(cited)
+    cited = [i for i in cited if not is_stat_id(i)]
     valid = [i for i in cited if i in shown]
     eligible = bool(gold)
     hits = [i for i in valid if i in lookup and metrics.is_hit(lookup[i], gold)] if eligible else []
@@ -42,8 +69,10 @@ def score_claim(shown_ids, cited, verdict, label, gold, lookup, facts=None):
         "eligible": eligible, "n_hit_cites": len(hits), "cites_gold": bool(hits),
         "gold_shown": eligible and any(i in lookup and metrics.is_hit(lookup[i], gold) for i in shown_ids),
         "correct": verdict == label,
-        "uncited_verdict": verdict in ANSWERS and not cited,
+        "uncited_verdict": uncited,
     }
+    if n_all and not cited:
+        found["stat_only"] = True
     if facts is not None and eligible:
         support = evidence.supporting_ids(facts, [i for i in valid if i in lookup], lookup)
         shown_support = evidence.supporting_ids(facts, [i for i in shown_ids if i in lookup], lookup)
@@ -90,7 +119,7 @@ def summarize(records):
         "accuracy_all": _share(sum(r["correct"] for r in records), len(records)),
         "uncited_verdicts": uncited,
         "uncited_verdict_share": _share(uncited, len(records)),
-        "cited_nothing_share": _share(len(records) - len(citing), len(records)),
+        "cited_nothing_share": _share(sum(not r["n_cites"] and not r.get("stat_only") for r in records), len(records)),
     }
     if eligible and "n_support_cites" in eligible[0]:
         shown_support = [r for r in eligible if r["support_shown"]]

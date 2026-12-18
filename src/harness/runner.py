@@ -11,7 +11,7 @@ import time
 from src import llm, runs
 from src.evals import core, run as closed_book
 from src.evals.core import EVALS, LABELS, PRIVATE
-from src.harness import citations, config, evidence, scorecard
+from src.harness import citations, config, evidence, scorecard, statarm
 from src.harness.cacheonly import CacheMiss, CacheOnly
 
 CLASSIFICATION_KEYS = ["provider", "group", "value", "n", "accuracy", "macro_f1",
@@ -65,7 +65,7 @@ def chunk_lookup_for(chunk_ids):
     from src.rag import chunk
 
     paths = {f["id"].split(":")[1]: f["path"] for f in chunk.manifest()["files"] if f["id"].startswith("wikipedia:")}
-    wanted = set(chunk_ids)
+    wanted = {cid for cid in chunk_ids if not citations.is_stat_id(cid)}  # stat rows are not corpus chunks
     found = {}
     for page_id in sorted({cid.split("-", 1)[0] for cid in wanted}, key=int):
         page = json.loads((chunk.ROOT / paths[page_id]).read_text(encoding="utf-8"))
@@ -103,30 +103,29 @@ def prepare(cfg, split, claims=None):
 
 # --- Answers ----------------------------------------------------------------
 
-def answer(claim, retrieved, cfg):
-    """pipeline.answer_claim, plus the strict cite count. A configured model or k_prompt is passed through."""
+def answer(claim, retrieved, cfg, store=None):
+    """pipeline.answer_claim, plus the strict cite count. A configured model or k_prompt is passed through.
+
+    With the stat tool on, the reply also carries "stat": the routing, the tool result and its passages.
+    """
     from src.rag import pipeline
 
-    if cfg["model"] is None and cfg["k_prompt"] == pipeline.PROMPT_K:
-        found = pipeline.answer_claim(claim, retrieved, cfg["provider"])
-    else:
-        shown = retrieved[:cfg["k_prompt"]]
-        reply = llm.complete_cached(pipeline.build_prompt(claim["text"], shown), cfg["provider"], model=cfg["model"])
-        cites = pipeline.parse_cites(reply["text"])
-        shown_ids = {c["chunk_id"] for c in shown}
-        found = {"predicted": closed_book.parse_verdict(reply["text"]) or "unreadable", "cites": cites,
-                 "cites_valid": all(i in shown_ids for i in cites), "reply": reply["text"], "model": reply["model"],
-                 "latency_s": reply["latency_s"], "input_tokens": reply["input_tokens"],
-                 "output_tokens": reply["output_tokens"], "cached": reply["cached"]}
+    stat = statarm.lookup(claim, cfg, store or statarm.open_store()) if statarm.enabled(cfg) else None
+    found = pipeline.answer_claim(claim, retrieved, cfg["provider"], model=cfg["model"], k=cfg["k_prompt"],
+                                  stat_passages=stat["passages"] if stat else ())
+    if stat:
+        found["stat"] = stat
     return {**found, "cites_tolerant": citations.parse_cites_tolerant(found["reply"])}
 
 
-def answer_all(claims, retrieved, cfg):
+def answer_all(claims, retrieved, cfg, store=None):
     """(replies, number of claims with no saved answer). A missing reply is None."""
+    if statarm.enabled(cfg):
+        store = store or statarm.open_store()
     replies = []
     for claim, chunks in zip(claims, retrieved, strict=True):
         try:
-            replies.append(answer(claim, chunks, cfg))
+            replies.append(answer(claim, chunks, cfg, store))
         except CacheMiss:
             replies.append(None)
     return replies, sum(r is None for r in replies)
@@ -148,9 +147,12 @@ def claim_records(data, replies, cfg):
         if replies:
             reply = replies[i]
             cited = reply["cites_tolerant"]
-            found |= {"predicted": reply["predicted"], "cited": cited, "n_cites_strict": len(reply["cites"]),
+            found |= {"predicted": reply["predicted"], "cited": cited,
+                      "n_cites_strict": sum(not citations.is_stat_id(c) for c in reply["cites"]),
                       **citations.score_claim(top5, cited, reply["predicted"], claim["label"], data["gold"][i],
                                               data["lookup"], facts[i])}
+            if "stat" in reply:
+                found |= citations.score_stat(reply["stat"]["rows"], cited, claim["gold_evidence"])
         out.append(found)
     return out, rows
 
@@ -198,15 +200,21 @@ def execute(cfg, split, allow_fresh=False, log=True, out_root=None, leaderboard=
         raise SystemExit(f"prompt {cfg['prompt']} is not the pipeline prompt {pipeline.PROMPT}")
     started = time.perf_counter()
     out_root = out_root or config.OUT
+    variant = split in config.VARIANT_SPLITS
+    store, stat_parts = None, {}
+    if statarm.enabled(cfg) and not variant:
+        if not statarm.DB_PATH.exists():
+            raise Aborted(f"Aborted: the stat tool is on and {statarm.DB_PATH} does not exist. Nothing written.")
+        store = statarm.open_store()
+        stat_parts = statarm.hash_parts(cfg, store)
     data = prepare(cfg, split)
     claims = data["claims"]
-    variant = split in config.VARIANT_SPLITS
     guard = CacheOnly(allow_fresh)
     replies, missing = None, 0
     if not variant:
         try:
             with guard:
-                replies, missing = answer_all(claims, data["retrieved"], cfg)
+                replies, missing = answer_all(claims, data["retrieved"], cfg, store)
         except llm.DailyQuotaError as error:
             raise Aborted(f"{error} Finished answers are cached: run again to resume.") from error
         if missing:
@@ -225,8 +233,14 @@ def execute(cfg, split, allow_fresh=False, log=True, out_root=None, leaderboard=
         found, rows = classification(cfg["provider"], claims, replies)
         row_hash = rag_run.leaderboard_row(cfg["provider"], result["model"], found[0], replies, rows, settings,
                                            cfg["embed_model"], split, cfg["matcher"])["config_hash"]
-        result["config_hash"] = config.run_hash(cfg, split, stage5=row_hash)
+        result["config_hash"] = config.run_hash(cfg, split, stage5=row_hash, **stat_parts)
         row = leaderboard_row(cfg, split, found, replies, rows, result["config_hash"])
+        if stat_parts:
+            result["stat"] = statarm.summarize(records, replies) | {"as_of": stat_parts["stats_as_of"]}
+            row["arm"] = statarm.ARM
+            row["tokens_total"] += result["stat"]["router_tokens"]
+            log_dir = (out_root.parent if out_root == config.OUT else out_root) / "stat"
+            statarm.write_log(log_dir, split, cfg["provider"], claims, replies)
         result["arm"] = row["arm"]
         result["tokens_total"] = row["tokens_total"]
         result["latency_s_mean"] = row["latency_s_mean"]

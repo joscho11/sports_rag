@@ -1,0 +1,238 @@
+# Current franchise code to the words that name it. display holds the official full names, aliases the rest;
+# from and to are the first and last season a word is valid (open when absent).
+ARI:
+  display:
+    - {name: Arizona Cardinals}
+  aliases:
+    - {name: Arizona}
+    - {name: Cardinals}
+    - {name: Cards}
+ATL:
+  display:
+    - {name: Atlanta Falcons}
+  aliases:
+    - {name: Atlanta}
+    - {name: Falcons}
+BAL:
+  display:
+    - {name: Baltimore Ravens}
+  aliases:
+    - {name: Baltimore}
+    - {name: Ravens}
+BUF:
+  display:
+    - {name: Buffalo Bills}
+  aliases:
+    - {name: Buffalo}
+    - {name: Bills}
+CAR:
+  display:
+    - {name: Carolina Panthers}
+  aliases:
+    - {name: Carolina}
+    - {name: Panthers}
+CHI:
+  display:
+    - {name: Chicago Bears}
+  aliases:
+    - {name: Chicago}
+    - {name: Bears}
+CIN:
+  display:
+    - {name: Cincinnati Bengals}
+  aliases:
+    - {name: Cincinnati}
+    - {name: Bengals}
+    - {name: Cincy}
+CLE:
+  display:
+    - {name: Cleveland Browns}
+  aliases:
+    - {name: Cleveland}
+    - {name: Browns}
+DAL:
+  display:
+    - {name: Dallas Cowboys}
+  aliases:
+    - {name: Dallas}
+    - {name: Cowboys}
+DEN:
+  display:
+    - {name: Denver Broncos}
+  aliases:
+    - {name: Denver}
+    - {name: Broncos}
+DET:
+  display:
+    - {name: Detroit Lions}
+  aliases:
+    - {name: Detroit}
+    - {name: Lions}
+GB:
+  display:
+    - {name: Green Bay Packers}
+  aliases:
+    - {name: Green Bay}
+    - {name: Packers}
+    - {name: GNB}
+HOU:
+  display:
+    - {name: Houston Texans, from: 2002}
+  aliases:
+    - {name: Texans}
+    - {name: Houston, from: 2002}
+IND:
+  display:
+    - {name: Indianapolis Colts}
+  aliases:
+    - {name: Indianapolis}
+    - {name: Colts}
+    - {name: Indy}
+JAX:
+  display:
+    - {name: Jacksonville Jaguars}
+  aliases:
+    - {name: Jacksonville}
+    - {name: Jaguars}
+    - {name: Jags}
+    - {name: JAC}
+KC:
+  display:
+    - {name: Kansas City Chiefs}
+  aliases:
+    - {name: Kansas City}
+    - {name: Chiefs}
+    - {name: KAN}
+LV:
+  display:
+    - {name: Oakland Raiders, to: 2019}
+    - {name: Las Vegas Raiders, from: 2020}
+  aliases:
+    - {name: Raiders}
+    - {name: Oakland, to: 2019}
+    - {name: OAK, to: 2019}
+    - {name: Las Vegas, from: 2020}
+    - {name: Vegas, from: 2020}
+    - {name: LVR, from: 2020}
+LAC:
+  display:
+    - {name: San Diego Chargers, to: 2016}
+    - {name: Los Angeles Chargers, from: 2017}
+  aliases:
+    - {name: Chargers}
+    - {name: Bolts}
+    - {name: San Diego, to: 2016}
+    - {name: SD, to: 2016}
+    - {name: SDG, to: 2016}
+    - {name: Los Angeles, from: 2017}
+    - {name: LA Chargers, from: 2017}
+LA:
+  display:
+    - {name: St. Louis Rams, to: 2015}
+    - {name: Los Angeles Rams, from: 2016}
+  aliases:
+    - {name: Rams}
+    - {name: LAR}
+    - {name: St. Louis, to: 2015}
+    - {name: Saint Louis, to: 2015}
+    - {name: Saint Louis Rams, to: 2015}
+    - {name: STL, to: 2015}
+    - {name: Los Angeles, from: 2016}
+    - {name: LA Rams, from: 2016}
+MIA:
+  display:
+    - {name: Miami Dolphins}
+  aliases:
+    - {name: Miami}
+    - {name: Dolphins}
+    - {name: Fins}
+MIN:
+  display:
+    - {name: Minnesota Vikings}
+  aliases:
+    - {name: Minnesota}
+    - {name: Vikings}
+    - {name: Vikes}
+NE:
+  display:
+    - {name: New England Patriots}
+  aliases:
+    - {name: New England}
+    - {name: Patriots}
+    - {name: Pats}
+    - {name: NWE}
+"NO":
+  display:
+    - {name: New Orleans Saints}
+  aliases:
+    - {name: New Orleans}
+    - {name: Saints}
+    - {name: NOR}
+NYG:
+  display:
+    - {name: New York Giants}
+  aliases:
+    - {name: New York}
+    - {name: Giants}
+    - {name: NY Giants}
+NYJ:
+  display:
+    - {name: New York Jets}
+  aliases:
+    - {name: New York}
+    - {name: Jets}
+    - {name: NY Jets}
+PHI:
+  display:
+    - {name: Philadelphia Eagles}
+  aliases:
+    - {name: Philadelphia}
+    - {name: Eagles}
+    - {name: Philly}
+PIT:
+  display:
+    - {name: Pittsburgh Steelers}
+  aliases:
+    - {name: Pittsburgh}
+    - {name: Steelers}
+SF:
+  display:
+    - {name: San Francisco 49ers}
+  aliases:
+    - {name: San Francisco}
+    - {name: 49ers}
+    - {name: Niners}
+    - {name: SFO}
+SEA:
+  display:
+    - {name: Seattle Seahawks}
+  aliases:
+    - {name: Seattle}
+    - {name: Seahawks}
+    - {name: Hawks}
+TB:
+  display:
+    - {name: Tampa Bay Buccaneers}
+  aliases:
+    - {name: Tampa Bay}
+    - {name: Tampa}
+    - {name: Buccaneers}
+    - {name: Bucs}
+    - {name: TAM}
+TEN:
+  display:
+    - {name: Tennessee Titans}
+  aliases:
+    - {name: Tennessee}
+    - {name: Titans}
+WAS:
+  display:
+    - {name: Washington Redskins, to: 2019}
+    - {name: Washington Football Team, from: 2020, to: 2021}
+    - {name: Washington Commanders, from: 2022}
+  aliases:
+    - {name: Washington}
+    - {name: WSH}
+    - {name: Redskins, to: 2019}
+    - {name: Football Team, from: 2020, to: 2021}
+    - {name: Commanders, from: 2022}

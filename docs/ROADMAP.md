@@ -14,7 +14,7 @@ Status as of 2026-12-18. Decision records for each stage are in `DECISIONS.md`, 
 | 5b | Library gap: current players, name matching, name-variant evals | Done | D17 |
 | 6 | Eval harness, citation metrics, calibrated LLM judge, regression gate | Done (pulled forward from the original stage 8) | D18 |
 | 7 | Stat tool, source trust, poisoning test | Done, signed off 2026-12-18 (judge sample finishes in 7b) | D19 |
-| 7b | Stat coverage from the tables, Joseph-labeled script holdout v2 | Next | |
+| 7b | Stat coverage from the tables, double-checked script holdout v2 | Next | |
 | 8 | Fine-tunes: embeddings, reranker, verdict classifier (prompted judge vs small model) | Planned | |
 | 9 | MCP server inside the script workflow, plus Receipts pages | Planned | |
 | End of Phase 1 | Score the frozen test set once, write up results | Planned | |

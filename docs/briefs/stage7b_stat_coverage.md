@@ -5,8 +5,8 @@ You are the build session for Stage 7b of `sports_rag`. The project lead (anothe
 ## Why
 - **The stat tool works, but only on stats it knows.** Gemini dev went from 0.808 to 0.932, and every clean script claim that got a stat row was right (15 of 15).
 - **The real-world gap is coverage, not reasoning.** On the 56 script_holdout claims that did not shape Stage 7, Gemini went from only 45 to 46 right. 14 of those 56 failed with `unknown_stat`.
-- **The old holdout is used up.** Stage 7 tuned on 6 of its 62 claims, and its labels are mostly `claude_proposed`, so Stage 8 needs a fresh, Joseph-labeled holdout.
-- **This stage:** widen stat coverage on principle (from the tables, not from failures), freeze a new script holdout labeled by Joseph, and score both.
+- **The old holdout is used up.** Stage 7 tuned on 6 of its 62 claims, so Stage 8 needs a fresh holdout with double-checked labels.
+- **This stage:** widen stat coverage on principle (from the tables, not from failures), freeze a new double-checked script holdout, and score both.
 
 ## Ground rules
 - Repo: `C:\Users\josep\Desktop\random_stuff\cowork_OS\sports_rag`. Read `docs/ROADMAP.md`, D19 in `DECISIONS.md`, `src/stats/` and `configs/stats/`.
@@ -35,10 +35,13 @@ You are the build session for Stage 7b of `sports_rag`. The project lead (anothe
    - **Tom Brady has no page in the corpus.** Find out why: title filter, redirect or crawl miss. Then check the 50 most-viewed NFL player titles for the same gap, fix the cause, and log it.
 7. **Commit Part 1 before Part 2.** The commit hash goes in DECISIONS as the frozen tool for the holdout runs.
 
-## Part 2: script holdout v2 (Joseph-labeled)
-1. Joseph fills `joseph_label` in `data/evals/joseph_script_label_v2.csv` (about 40 claims from scripts not used before). Wait for that file to have every `joseph_label` filled. If it is not filled, stop after Part 1 and say so.
-2. Build `data/evals/script_holdout_v2.jsonl` with the existing claim schema: `label_method` "joseph", `source_type` "script", gold evidence filled where a table row or page settles it. Record its sha256 in DECISIONS **before any model run on it**.
-3. Where Joseph's label differs from `proposed_label`, list the claim ids and his reason (if given) in DECISIONS. Joseph's label wins.
+## Part 2: script holdout v2 (double-checked labels)
+1. Labels are in `final_label` of `data/evals/joseph_script_label_v2.csv` (44 claims from scripts not used before). Two independent checks made them: a proposer and a blind second checker that never saw the proposals. The project lead settled every disagreement. If any `final_label` is blank, stop after Part 1 and say so.
+2. Build `data/evals/script_holdout_v2.jsonl` with the existing claim schema: `label_method` "claude_double", `source_type` "script", gold evidence filled where a table row or page settles it. Record its sha256 in DECISIONS **before any model run on it**.
+3. List in DECISIONS the claim ids where the two checks disagreed, with the lead's ruling (`blind_label`, `ruling_note`). `final_label` wins. The checks agreed on 37 of 44 claims.
+4. **Labeling rule used, to record in D20:**
+   - A standard stat over a stated window (season, week range, through Week N) is settled by the tables. "Per target" and "per carry" mean the regular season, nflverse definitions.
+   - Custom aggregates are not_found even when they could be computed from play-by-play. That covers win-probability splits, garbage time, ranks that need a chosen cutoff or rolling pool, and live article properties.
 
 ## Part 3: runs and results
 - Gemini and llama, the 5b arm and `hybrid_page_stat`, on `script_holdout_v2`. Report:

@@ -294,3 +294,13 @@ def test_real_database():
                       stat="receiving yards")) == [1533]
     assert values(ask(store, "team_season", team="Cowboys", season=2023, stat="points scored")) == [509]
     store.close()
+
+
+def test_caught_passes_mean_receiving(store):
+    args = {"player": "Will Catch", "season": 2025, "stat": "passes"}
+    row = store.execute("player_season", args, "Will Catch caught 80 passes in 2025.")["rows"][0]
+    assert (row["column"], row["value"]) == ("receptions", 80)
+    args["stat"] = "touchdown passes"
+    out = store.execute("player_season", args, "Will Catch caught 3 touchdown passes in 2025.")
+    assert [r["column"] for r in out["rows"]] in ([], ["receiving_tds"])
+    assert out["error"] != "unknown_stat"

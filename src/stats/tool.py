@@ -67,6 +67,9 @@ LABELS = {
     "def_tds": "defensive touchdowns", "fg_made": "field goals made", "fg_att": "field goal attempts",
 }
 RECEIVING_CONTEXT = re.compile(r"\b(receiv\w*|reception\w*|catch\w*|caught)\b", re.I)
+# "touchdown passes" means receiving when the claim says the player caught them
+CAUGHT = re.compile(r"\b(caught|catch\w*|hauled)\b", re.I)
+PASS_WORDS = ("passes", "touchdown passes", "touchdown pass", "td passes")
 DEFENSE_GROUPS = ("DL", "LB", "DB")
 POSITION_WORDS = {
     "QB": r"(?i:\bquarterback)|\bQB\b",
@@ -325,6 +328,8 @@ class StatStore:
                 stat = "yards_after_contact"
             elif phrase != "yac" or position in ("WR", "TE") or RECEIVING_CONTEXT.search(context):
                 stat = "receiving_yards_after_catch"
+        elif phrase in PASS_WORDS and position != "QB" and CAUGHT.search(context):
+            stat = "receptions" if phrase == "passes" else "receiving_tds"
         elif phrase == "yards after contact":
             stat = "yards_after_contact"
         elif phrase in ("sacks", "interceptions"):

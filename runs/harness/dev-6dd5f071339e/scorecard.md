@@ -2,7 +2,7 @@
 
 - arm: hybrid_page_stat, retrieval source: saved, corpus v2
 - model: gemini / gemini-3.5-flash-lite, claims: 320
-- fresh model calls: 123, fresh tokens: 113139
+- fresh model calls: 0, fresh tokens: 0
 
 ## Headline
 

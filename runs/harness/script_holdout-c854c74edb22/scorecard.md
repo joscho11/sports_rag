@@ -2,13 +2,13 @@
 
 - arm: hybrid_page_stat, retrieval source: saved, corpus v2
 - model: ollama / llama3.2:3b, claims: 62
-- fresh model calls: 0, fresh tokens: 0
+- fresh model calls: 3, fresh tokens: 4919
 
 ## Headline
 
 | n | macro F1 | accuracy | recall supported | recall contradicted | recall not_found |
 |---|---|---|---|---|---|
-| 62 | 0.4794 | 0.6774 | 0.8438 | 0.0000 | 0.5357 |
+| 62 | 0.4902 | 0.6935 | 0.8750 | 0.0000 | 0.5357 |
 
 ## Retrieval (eligible claims)
 
@@ -21,8 +21,8 @@
 
 | group | n_claims | validity_claim | validity_cite | n_eligible | precision | recall | right_for_right_reason | accuracy_eligible | accuracy_all | uncited_verdicts |
 |---|---|---|---|---|---|---|---|---|---|---|
-| overall | 62 | 0.9839 | 0.9912 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.6774 | 0 |
-| source_type:script | 62 | 0.9839 | 0.9912 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.6774 | 0 |
+| overall | 62 | 0.9839 | 0.9910 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.6935 | 0 |
+| source_type:script | 62 | 0.9839 | 0.9910 | 1 | 0.5000 | 1.0000 | 1.0000 | 1.0000 | 0.6935 | 0 |
 
 Evidence rule v2 (a cited chunk counts when it states the fact in any wording):
 
@@ -31,7 +31,7 @@ Evidence rule v2 (a cited chunk counts when it states the fact in any wording):
 | overall | 1.0000 | 1.0000 | 1.0000 |
 | source_type:script | 1.0000 | 1.0000 | 1.0000 |
 
-Cites parsed: 113 tolerant, 113 by the pipeline parser.
+Cites parsed: 111 tolerant, 111 by the pipeline parser.
 
 ## Stat tool
 
@@ -41,12 +41,12 @@ Cites parsed: 113 tolerant, 113 by the pipeline parser.
 | n_prefiltered | 0 |
 | n_stat_checkable | 54 |
 | n_router_invalid | 6 |
-| n_with_rows | 30 |
-| tool_errors | {'not_found': 8, 'unknown_stat': 16} |
+| n_with_rows | 32 |
+| tool_errors | {'not_found': 8, 'unknown_stat': 14} |
 | router_calls | 69 |
 | router_tokens | 40596 |
-| claims_citing_stat | 20 |
-| n_stat_cites | 21 |
+| claims_citing_stat | 22 |
+| n_stat_cites | 23 |
 | n_invalid_stat_cites | 0 |
 | n_match_stat_cites | 15 |
 | n_stat_gold | 21 |

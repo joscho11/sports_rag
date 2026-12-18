@@ -555,8 +555,8 @@
     "stat_tool": true
   },
   "config_hash": "6dd5f071339e",
-  "fresh_calls": 123,
-  "fresh_tokens": 113139,
+  "fresh_calls": 0,
+  "fresh_tokens": 0,
   "latency_s_mean": 1.028,
   "model": "gemini-3.5-flash-lite",
   "n": 320,

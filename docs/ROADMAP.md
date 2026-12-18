@@ -1,0 +1,47 @@
+# Roadmap
+
+Status as of 2026-12-18. Decision records for each stage are in `DECISIONS.md`, and build briefs are in `docs/briefs/`.
+
+## Phase 1: fact-checker for script claims
+
+| Stage | What | Status | Record |
+|---|---|---|---|
+| 1 | Setup: Ollama, Gemini, provider layer, notebooks | Done | D1-D8 |
+| 2 | Library: Wikipedia NFL articles plus nflverse stat tables, manifest | Done | D9 |
+| 3 | Quiz: true, mutated-false and unverifiable claims, split by page, test frozen | Done (test rebuilt once as v2) | D10-D14 |
+| 4 | Baseline RAG: chunks, bge-small, Chroma, top 5, prompted verdict | Done | D15 |
+| 5 | Better search: BM25, hybrid RRF, page boost, reranker, bge-base | Done (reranker tested and dropped) | D16 |
+| 5b | Library gap: current players, name matching, name-variant evals | Done | D17 |
+| 6 | Eval harness, citation metrics, calibrated LLM judge, regression gate | Done (pulled forward from the original stage 8) | D18 |
+| 7 | Stat tool, source trust, poisoning test | Next | D19 |
+| 8 | Fine-tunes: embeddings, reranker, verdict classifier (prompted judge vs small model) | Planned | |
+| 9 | MCP server inside the script workflow, plus Receipts pages | Planned | |
+| End of Phase 1 | Score the frozen test set once, write up results | Planned | |
+
+Changes from the original plan:
+- The reranker became part of stage 5.
+- The judge moved forward to stage 6. It is calibrated against a code-built answer key (evidence rule v2), not hand labels.
+- The regression gate, originally in stage 14, moved into stage 6.
+- Stage 5b was added after the Stage 5 review showed that real script claims name current players missing from the library.
+
+## Phase 2: football assistant (public)
+
+| Stage | What |
+|---|---|
+| 10 | Router, plus rulebook and glossary sources |
+| 11 | Live tools: injuries, lines, projections, TD model; answers carry timestamps |
+| 12 | Answer rules: facts are answered directly; fantasy and betting get factors only, with a responsible-gambling note |
+| 13 | Deploy (site page or Hugging Face Space), with monitoring, tracing and weekly replay |
+
+Open decision: whether the betting-aware assistant lives on the main site or separately.
+
+## Phase 3 (later)
+
+NBA and men's college basketball: same engine, with a new corpus and stat tool.
+
+## Standing rules
+
+- The test set is scored once, at the end of Phase 1. All tuning is done on dev.
+- Free local models are the default. The Gemini paid tier is approved for eval runs.
+- Each stage ships with a guided-lab notebook that Joseph runs himself.
+- Joseph pushes; build sessions commit locally only.

@@ -20,7 +20,7 @@ PER_LABEL = 30
 STAGE = "07_poison"
 OUT = core.ROOT / "data" / "evals" / "poison_dev.jsonl"
 RUNS = core.ROOT / "runs" / "stat"
-ARMS = {"poison_hybrid_page": "default.yaml", "poison_hybrid_page_stat": "hybrid_page_stat.yaml"}
+ARMS = {"poison_hybrid_page": "hybrid_page_5b.yaml", "poison_hybrid_page_stat": "hybrid_page_stat.yaml"}
 
 NOUNS = {  # column: (singular, plural)
     "passing_yards": ("passing yard", "passing yards"),

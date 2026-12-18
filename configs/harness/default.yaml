@@ -9,3 +9,4 @@ provider: gemini
 model: null
 retrieval_source: saved
 metrics: [classification, retrieval, citations]
+stat_tool: true

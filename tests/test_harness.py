@@ -16,7 +16,7 @@ CFG = {"corpus": "v2", "retriever": "hybrid_page", "matcher": "names", "embed_mo
 
 
 def test_default_config_file_is_valid():
-    assert config.load(config.ROOT / "configs" / "harness" / "default.yaml") == CFG
+    assert config.load(config.ROOT / "configs" / "harness" / "hybrid_page_5b.yaml") == CFG
 
 
 def test_cache_only_raises_and_never_reaches_the_network(monkeypatch, tmp_path):
@@ -105,7 +105,7 @@ def test_outputs_hold_ids_only(tmp_path):
 
 @pytest.mark.regression
 def test_reproduces_default_dev(tmp_path):
-    cfg = config.load(config.ROOT / "configs" / "harness" / "default.yaml")
+    cfg = config.load(config.ROOT / "configs" / "harness" / "hybrid_page_5b.yaml")
     try:
         from src.rag import run as rag_run
 

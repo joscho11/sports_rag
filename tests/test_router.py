@@ -17,7 +17,7 @@ ARGS = {"player": "Zed Quimby", "season": 2023, "stat": "receiving yards"}
 GOOD = {"stat_checkable": True, "tool": "player_season", "args": ARGS, "value": 900, "comparison": "equals"}
 ROW = {"entity_id": "00-1", "season": 2023, "through_week": None, "column": "receiving_yards", "game_id": None,
        "value": 850, "as_of": "2026-12-15"}
-BASE = config.load(config.ROOT / "configs" / "harness" / "default.yaml")
+BASE = config.load(config.ROOT / "configs" / "harness" / "hybrid_page_5b.yaml")
 STAT = config.load(config.ROOT / "configs" / "harness" / "hybrid_page_stat.yaml")
 
 

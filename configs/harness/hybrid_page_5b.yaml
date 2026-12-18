@@ -1,0 +1,11 @@
+corpus: v2
+retriever: hybrid_page
+matcher: names
+embed_model: BAAI/bge-base-en-v1.5
+k_retrieve: 20
+k_prompt: 5
+prompt: configs/prompts/rag_v1.txt
+provider: gemini
+model: null
+retrieval_source: saved
+metrics: [classification, retrieval, citations]

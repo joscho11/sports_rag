@@ -10,3 +10,4 @@ model: null
 retrieval_source: saved
 metrics: [classification, retrieval, citations]
 stat_tool: true
+router_prompt: configs/prompts/router_v2.txt

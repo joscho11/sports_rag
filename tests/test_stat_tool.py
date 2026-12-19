@@ -15,13 +15,17 @@ PLAY = {"season_type": "REG", "play_type": "x", "pass_attempt": 0, "rush_attempt
         "two_point_attempt": 0, "complete_pass": 0, "pass": 0, "rush": 0, "epa": 0.0, "success": 0,
         "passing_yards": None, "rushing_yards": None, "lateral_rushing_yards": None, "yards_gained": 0,
         "yards_after_catch": None, "receiver_player_id": None, "lateral_receiver_player_id": None,
-        "lateral_receiving_yards": None, "qb_spike": 0, "qb_kneel": 0}
+        "lateral_receiving_yards": None, "qb_spike": 0, "qb_kneel": 0, "yardline_100": None, "first_down_rush": 0,
+        "third_down_converted": 0, "third_down_failed": 0, "interception": 0, "fumble_lost": 0,
+        "fumbled_1_team": None, "cpoe": None, "touchdown": 0, "td_team": None, "rusher_player_id": None,
+        "passer_player_id": None, "play_id": None}
+_PLAY_IDS = iter(range(1, 10**6))
 
 
 def _play(game, posteam, defteam, **values):
     season, week = int(game[:4]), int(game[5:7])
     return {**PLAY, "game_id": game, "season": season, "week": week, "posteam": posteam,
-            "defteam": defteam, **values}
+            "defteam": defteam, "play_id": next(_PLAY_IDS), **values}
 
 
 def _completion(game, off, deff, yards, yac, receiver, epa):
@@ -42,11 +46,91 @@ def _game(game_id, week, away, home, away_score, home_score):
 def _player(pid, name, position, season, team, **stats):
     group = {"LB": "LB"}.get(position, position)
     row = {c: 0 for c in build.PLAYER_COLUMNS}
+    row.update({c: 0 for c in (*build.EXTRA_COLUMNS, "rushing_first_downs", "rushing_10", "rushing_20",
+                               "target_share")})
     row.update(player_id=pid, player_display_name=name, position=position, position_group=group,
                season=season, recent_team=team, receiving_yards_after_catch=0, passing_epa=None,
                rushing_epa=None, receiving_epa=None)
     row.update(stats)
     return row
+
+
+def _week_rows(season_rows, extra=()):
+    """One week 1 row per season row, unless extra gives that player's own weekly rows."""
+    own = {(r["player_id"], r["season"]) for r in extra}
+    weekly = [{**r, "week": 1, "season_type": "REG", "team": r["recent_team"]}
+              for r in season_rows if r["player_id"] not in (None, "0") and (r["player_id"], r["season"]) not in own]
+    return weekly + [{**r, "season_type": "REG"} for r in extra]
+
+
+def _plays_2023():
+    """Week 1: LV score a touchdown on a red zone drive, then throw an interception in the red zone.
+    Week 2: LV run once and LAC throw an interception and take a sack."""
+    one, two = "2023_01_LAC_LV", "2023_02_LV_LAC"
+    lv = dict(posteam="LV", defteam="LAC", play_type="pass")
+
+    def throw(game, off, deff, receiver, **values):
+        return _play(game, off, deff, pass_attempt=1, receiver_player_id=receiver, passer_player_id="qb23",
+                     play_type="pass", **{"pass": 1}, **values)
+
+    return [
+        _play(one, "LAC", "LV", play_type="kickoff"),
+        throw(one, "LV", "LAC", "wr23", complete_pass=1, passing_yards=15, yards_after_catch=5, yardline_100=60,
+              epa=0.5, success=1, cpoe=10.0, down=3, third_down_converted=1),
+        _play(one, "LV", "LAC", rush_attempt=1, rush=1, play_type="run", rusher_player_id="rb23",
+              rushing_yards=12, yardline_100=18, epa=0.6, success=1, first_down_rush=1),
+        throw(one, "LV", "LAC", "wr23", yardline_100=10, epa=-0.5, cpoe=-20.0, third_down_failed=1),
+        _play(one, "LV", "LAC", rush_attempt=1, rush=1, play_type="run", rusher_player_id="rb23",
+              rushing_yards=5, yardline_100=5, epa=0.9, success=1, touchdown=1, td_team="LV"),
+        _play(one, "LV", "LAC", play_type="extra_point"),
+        _play(one, "LV", "LAC", play_type="kickoff"),
+        _play(one, "LAC", "LV", rush_attempt=1, rush=1, play_type="run", rushing_yards=3, yardline_100=40,
+              epa=-0.2, fumble_lost=1, fumbled_1_team="LAC"),
+        throw(one, "LV", "LAC", "wr23", yardline_100=15, epa=-3.0, interception=1),
+        _play(one, "LV", "LAC", sack=1, yards_gained=-7, yardline_100=30, epa=-1.0, play_type="pass",
+              **{"pass": 1}),
+        _play(one, "LAC", "LV", sack=1, yards_gained=-6, play_type="pass", epa=-0.7, **{"pass": 1}),
+        _play(two, "LV", "LAC", rush_attempt=1, rush=1, play_type="run", rushing_yards=3, yardline_100=50,
+              epa=0.1, success=1),
+        _play(two, "LAC", "LV", pass_attempt=1, interception=1, play_type="pass", epa=-2.0, **{"pass": 1}),
+        _play(two, "LAC", "LV", sack=1, yards_gained=-4, play_type="pass", epa=-0.5, **{"pass": 1}),
+    ]
+
+
+def _season_2023():
+    wr, qb, rb = dict(team="LV"), "qb23", "rb23"
+    seasons = [
+        _player(qb, "Ned Newstat", "QB", 2023, "LV", games=2, completions=21, attempts=33, passing_yards=265,
+                passing_tds=2, passing_interceptions=1, sacks_suffered=3, passing_air_yards=330),
+        _player(rb, "Rex Runstat", "RB", 2023, "LV", games=2, carries=12, rushing_yards=57, rushing_tds=1,
+                rushing_first_downs=1, rushing_10=1, rushing_20=0, receptions=2, targets=3, receiving_yards=20,
+                receiving_tds=0, special_teams_tds=1),
+        _player("wr23", "Wes Recstat", "WR", 2023, "LV", games=2, receptions=5, targets=9, receiving_yards=75,
+                receiving_air_yards=112),
+        _player("te23", "Tim Tightstat", "TE", 2023, "LV", games=2, receptions=3, targets=8, receiving_yards=30,
+                receiving_air_yards=40),
+        _player("early", "Early Wr", "WR", 2005, "LV", games=16, receptions=20, targets=40, receiving_yards=250,
+                receiving_air_yards=300),
+    ]
+
+    def week(row, number, **stats):
+        return {**row, "week": number, "team": "LV", **stats}
+
+    weekly = [
+        week(seasons[0], 1, games=1, completions=1, attempts=3, passing_yards=15, passing_tds=0,
+             passing_interceptions=1, sacks_suffered=1, passing_air_yards=30),
+        week(seasons[0], 2, games=1, completions=20, attempts=30, passing_yards=250, passing_tds=2,
+             passing_interceptions=0, sacks_suffered=2, passing_air_yards=300),
+        week(seasons[1], 1, games=1, carries=2, rushing_yards=17, rushing_tds=1, receptions=0, targets=0,
+             receiving_yards=0, special_teams_tds=0),
+        week(seasons[1], 2, games=1, carries=10, rushing_yards=40, rushing_tds=0, receptions=2, targets=3,
+             receiving_yards=20, special_teams_tds=1),
+        week(seasons[2], 1, games=1, receptions=1, targets=3, receiving_yards=15, receiving_air_yards=42),
+        week(seasons[2], 2, games=1, receptions=4, targets=6, receiving_yards=60, receiving_air_yards=70),
+        week(seasons[3], 1, games=1, receptions=1, targets=2, receiving_yards=10, receiving_air_yards=10),
+        week(seasons[3], 2, games=1, receptions=2, targets=6, receiving_yards=20, receiving_air_yards=30),
+    ]
+    return seasons, weekly
 
 
 def _write_raw(raw):
@@ -57,6 +141,8 @@ def _write_raw(raw):
         _game("2024_02_LV_LA", 2, "LV", "LA", 24, 30),
         _game("2026_01_LA_LV", 1, "LA", "LV", 3, 7),
         _game("2026_02_LV_LA", 2, "LV", "LA", None, None),
+        _game("2023_01_LAC_LV", 1, "LAC", "LV", 10, 20),
+        _game("2023_02_LV_LAC", 2, "LV", "LAC", 14, 3),
     ]).to_parquet(raw / "schedules.parquet")
     one, two, now = "2024_01_LAC_LV", "2024_02_LV_LA", "2026_01_LA_LV"
     pd.DataFrame([
@@ -72,6 +158,7 @@ def _write_raw(raw):
         _completion(two, "LV", "LA", 30, 11, "wr", 2.0),
         _completion(two, "LA", "LV", 8, 1, "other", -0.4),
     ]).to_parquet(raw / "pbp" / "pbp_2024.parquet")
+    pd.DataFrame(_plays_2023()).to_parquet(raw / "pbp" / "pbp_2023.parquet")
     pd.DataFrame([
         _completion(now, "LV", "LA", 12, 5, "wr", 0.1),
         _completion(now, "LA", "LV", 6, 2, "other", 0.2),
@@ -93,10 +180,14 @@ def _write_raw(raw):
         _player("dup2", "Jo Dup", "QB", 2024, "LAC", attempts=6, passing_yards=50),
         _player("old", "Old Timer", "RB", 1999, "STL", carries=10, rushing_yards=30),
         _player("old", "Old Timer", "RB", 2000, "STL", carries=10, rushing_yards=40),
+        _player("fast", "Hi Perfg", "QB", 2024, "LV", games=6, attempts=250, passing_yards=1800),
         _player(None, None, None, 2024, "LV"),
         _player("0", "Zero Row", "QB", 2024, "LV"),
     ]
+    seasons_2023, weekly_2023 = _season_2023()
+    players += seasons_2023
     pd.DataFrame(players).to_parquet(raw / "player_stats_reg.parquet")
+    pd.DataFrame(_week_rows(players, weekly_2023)).to_parquet(raw / "player_stats_week.parquet")
     pd.DataFrame([{"pfr_id": "RunnRa00", "gsis_id": "rb"}]).to_parquet(raw / "players.parquet")
     pd.DataFrame([
         {"season": 2024, "pfr_id": "RunnRa00", "tm": "2TM", "yac": 300.0},
@@ -239,13 +330,13 @@ def test_stat_words(store):
         return ask(store, "player_season", context, player=player, season=2024, stat=stat)["error"]
 
     assert error("Al Passer", "yards") == "unknown_stat"
-    assert error("Al Passer", "passer rating") == "unknown_stat"
+    assert error("Al Passer", "yards per route run") == "unknown_stat"
     assert error("Rae Runner", "YAC") == "unknown_stat"
     taken = ask(store, "player_season", player="Bo Thrower", season=2024, stat="sacks")
     assert values(taken) == [20] and taken["rows"][0]["stat"] == "sacks_suffered"
     assert values(ask(store, "player_season", "yards after contact", player="Rae Runner", season=2024,
                       stat="YAC")) == [300]
-    assert ask(store, "team_season", team="LV", season=2024, stat="turnovers")["error"] == "unknown_stat"
+    assert ask(store, "team_season", team="LV", season=2024, stat="time of possession")["error"] == "unknown_stat"
 
 
 @pytest.mark.parametrize("name,season,code", [
@@ -315,3 +406,219 @@ def test_team_claim_wording(store):
     assert stat("points per game", "The Raiders allowed 12.8 points per game.") == "points_allowed_per_game"
     assert stat("points per game", "The Raiders averaged 30.5 points per game.") == "points_per_game"
     assert stat("points", "The Raiders gave up 301 points.") == "points_against"
+
+
+def season_value(store, player, stat, season=2023, context="", **window):
+    return values(ask(store, "player_season", context, player=player, season=season, stat=stat, **window))[0]
+
+
+def test_passing_stats(store):
+    rating = (((21 / 33 - 0.3) * 5) + ((265 / 33 - 3) * 0.25) + (2 / 33 * 20) + (2.375 - 1 / 33 * 25)) / 6 * 100
+    assert season_value(store, "Ned Newstat", "passer rating") == pytest.approx(rating)
+    assert season_value(store, "Ned Newstat", "completion percentage") == pytest.approx(100 * 21 / 33)
+    assert season_value(store, "Ned Newstat", "ypa") == pytest.approx(265 / 33)
+    assert season_value(store, "Ned Newstat", "sack rate") == pytest.approx(100 * 3 / 36)
+    assert season_value(store, "Ned Newstat", "air yards per attempt") == pytest.approx(330 / 33)
+    # the mean over the two attempts that carry a cpoe; the attempt without one is not a zero
+    assert season_value(store, "Ned Newstat", "cpoe") == pytest.approx(-5.0)
+
+
+def test_passer_rating_clamps_each_component(store):
+    # 1 for 1 with 2 touchdowns and no interception would pass 158.3 unless every part stops at 2.375
+    best = build.passer_rating_sql("1", "1", "100", "1", "0")
+    low = build.passer_rating_sql("0", "10", "0", "0", "5")
+    import duckdb
+    assert duckdb.connect().execute(f"SELECT {best}, {low}").fetchone() == (pytest.approx(158.3333333), 0.0)
+
+
+def test_receiving_stats(store):
+    assert season_value(store, "Wes Recstat", "target share") == pytest.approx(100 * 9 / 20)
+    assert season_value(store, "Wes Recstat", "adot") == pytest.approx(112 / 9)
+    assert season_value(store, "Wes Recstat", "catch rate") == pytest.approx(100 * 5 / 9)
+    assert season_value(store, "Wes Recstat", "yards per target") == pytest.approx(75 / 9)
+    assert season_value(store, "Wes Recstat", "red zone targets") == 2  # the incompletion and the interception
+    assert season_value(store, "Wes Recstat", "receiving air yards") == 112
+
+
+def test_rushing_and_scrimmage_stats(store):
+    assert season_value(store, "Rex Runstat", "rushing first downs") == 1
+    assert season_value(store, "Rex Runstat", "rushes of 10 or more yards") == 1
+    assert season_value(store, "Rex Runstat", "red zone carries") == 2
+    assert season_value(store, "Rex Runstat", "rushing success rate") == pytest.approx(100.0)
+    assert season_value(store, "Rex Runstat", "scrimmage yards") == 77
+    assert season_value(store, "Rex Runstat", "touches") == 14
+    # rushing and receiving touchdowns plus the return touchdown; passing and fumble recovery touchdowns are not counted
+    assert season_value(store, "Rex Runstat", "total touchdowns") == 2
+
+
+def test_target_stats_are_unrecorded_for_2003_to_2008(store):
+    for stat in ("catch rate", "yards per target", "target share", "adot", "receiving air yards"):
+        result = ask(store, "player_season", player="Early Wr", season=2005, stat=stat)
+        assert result["error"] == "out_of_coverage", stat
+    assert ask(store, "player_season", player="Early Wr", season=2005, stat="receptions")["error"] is None
+    for stat in ("red zone carries", "cpoe", "rushing success rate"):
+        assert ask(store, "player_season", player="Old Timer", season=2000, stat=stat)["error"] \
+            == "out_of_coverage", stat
+
+
+def test_per_game_ids(store):
+    assert values(ask(store, "player_season", player="Al Passer", season=2024, stat="passing yards per game")) \
+        == [pytest.approx(2500 / 17)]
+    assert season_value(store, "Rex Runstat", "touches per game") == 7
+    assert season_value(store, "Rex Runstat", "scrimmage_yards_per_game") == 38.5
+    row = ask(store, "player_season", player="Al Passer", season=2024, stat="passing_yards_per_game")["rows"][0]
+    assert (row["stat"], row["column"], row["label"]) == ("passing_yards_per_game", None, "passing yards per game")
+    career = ask(store, "player_career", player="Al Passer", stat="passing yards per game")
+    assert values(career) == [pytest.approx(5500 / 33)]
+    for name, season in (("LV", 2023), ("LV", 2024)):
+        assert ask(store, "team_season", team=name, season=season, stat="rushing yards per game")["error"] is None
+    assert values(ask(store, "team_season", team="LV", season=2024, stat="points scored per game")) == [22.0]
+
+
+def test_per_game_rank_floors(store):
+    row = ask(store, "player_rank", player="Al Passer", season=2024, stat="passing yards per game")["rows"][0]
+    assert (row["rank"], row["n_ranked"]) == (2, 2)
+    assert row["qualifier"] == "min 200 pass attempts, min 9 games"
+    fast = ask(store, "player_rank", player="Hi Perfg", season=2024, stat="passing yards per game")["rows"][0]
+    assert fast["rank"] is None and "does not qualify" in fast["qualifier"]
+    # the total has no games floor, so the same player ranks third there
+    total = ask(store, "player_rank", player="Hi Perfg", season=2024, stat="passing yards")["rows"][0]
+    assert total["rank"] == 3
+    leader = ask(store, "leaders", season=2024, stat="passing yards per game", n=1)["rows"][0]
+    assert leader["entity"] == "Bo Thrower"
+    games_only = ask(store, "player_rank", player="Rex Runstat", season=2023, stat="touches per game")["rows"][0]
+    assert games_only["qualifier"] == "min 1 games" and games_only["rank"] == 1
+
+
+def test_player_through_week_and_weeks(store):
+    assert season_value(store, "Ned Newstat", "passing yards") == 265
+    assert season_value(store, "Ned Newstat", "passing yards", through_week=1) == 15
+    assert season_value(store, "Ned Newstat", "passing yards", weeks=[2, 2]) == 250
+    assert season_value(store, "Ned Newstat", "passing yards", weeks=[1, 2]) == 265
+    assert season_value(store, "Ned Newstat", "completion percentage", through_week=1) == pytest.approx(100 / 3)
+    assert season_value(store, "Ned Newstat", "games", through_week=1) == 1
+    assert season_value(store, "Wes Recstat", "target share", through_week=1) == pytest.approx(60.0)
+    assert season_value(store, "Wes Recstat", "target share", weeks=[2, 2]) == pytest.approx(100 * 6 / 15)
+    assert season_value(store, "Wes Recstat", "targets per game", through_week=1) == 3
+    row = ask(store, "player_season", player="Ned Newstat", season=2023, stat="passing yards",
+              weeks=[2, 2])["rows"][0]
+    assert (row["through_week"], row["from_week"], row["column"]) == (2, 2, None)
+    assert "weeks 2 through 2" in tool.render_row(row)
+    assert ask(store, "player_season", player="Ned Newstat", season=2023, stat="passing yards",
+               weeks=[3, 5])["error"] == "not_found"
+    assert season_value(store, "Rex Runstat", "red zone carries", through_week=1) == 2
+    assert season_value(store, "Rex Runstat", "rushing first downs", through_week=1) == 1
+    assert season_value(store, "Rex Runstat", "rushes of 10 or more yards", through_week=1) == 1
+
+
+@pytest.mark.parametrize("stat,args", [
+    ("passing epa", {"through_week": 1}), ("yards after contact", {"weeks": [1, 1]}),
+    ("passing yards", {"through_week": 1, "weeks": [1, 2]}), ("passing yards", {"weeks": [3, 1]}),
+    ("passing yards", {"weeks": [1]}), ("passing yards", {"through_week": 0})])
+def test_player_window_refusals(store, stat, args):
+    error = ask(store, "player_season", player="Ned Newstat", season=2023, stat=stat, **args)["error"]
+    assert error in ("out_of_coverage", "bad_request")
+
+
+def test_weekly_pbp_stats_start_in_2015(store):
+    assert ask(store, "player_season", player="Old Timer", season=2000, stat="rushing first downs",
+               through_week=1)["error"] == "out_of_coverage"
+    assert ask(store, "player_season", player="Old Timer", season=2000, stat="rushing first downs")["error"] is None
+
+
+def test_team_new_stats(store):
+    def of(stat, team="LV", **window):
+        return values(ask(store, "team_season", team=team, season=2023, stat=stat, **window))[0]
+
+    # week 1 for LV: 12 + 5 rushing yards, 15 gross passing yards less a 7 yard sack, over 3 passes + 2 runs + 1 sack
+    assert of("yards per play", through_week=1) == pytest.approx((17 + 15 - 7) / 6)
+    assert of("plays", through_week=1) == 6 and of("plays per game") == 3.5
+    assert of("third down rate", through_week=1) == 50.0
+    assert of("red zone touchdown rate", through_week=1) == 50.0  # two red zone drives, one ends in a touchdown
+    assert of("turnovers") == 1 and of("takeaways") == 2 and of("turnovers", "LAC") == 2
+    assert of("sacks") == 2 and of("sacks allowed") == 1 and of("sacks", "LAC") == 1
+    assert of("turnovers per game") == 0.5
+
+
+def test_team_rank_directions(store):
+    def rank(stat, team):
+        row = ask(store, "team_rank", team=team, season=2023, stat=stat)["rows"][0]
+        return row["rank"], row["qualifier"]
+
+    assert rank("turnovers", "LV") == (1, "all teams, lowest first")
+    assert rank("turnovers", "LAC")[0] == 2
+    assert rank("takeaways", "LV") == (1, "all teams, highest first")
+    assert rank("sacks allowed", "LV")[0] == 1 and rank("sacks allowed", "LAC")[0] == 2
+    assert rank("sacks", "LV")[0] == 1 and rank("sacks per game", "LV")[0] == 1
+    assert rank("turnovers per game", "LV")[0] == 1
+    assert ask(store, "team_rank", team="LV", season=2023, stat="turnovers", through_week=1)["rows"][0]["rank"] == 1
+
+
+def test_team_stat_wording(store):
+    def stat(words, context):
+        args = {"team": "LV", "season": 2023, "stat": words}
+        return store.execute("team_season", args, context)["rows"][0]["stat"]
+
+    assert stat("sacks", "The Raiders allowed 25 sacks in 2023.") == "sacks_allowed"
+    assert stat("sacks", "The Raiders recorded 40 sacks in 2023.") == "sacks"
+    assert stat("turnovers", "The Raiders forced 30 turnovers in 2023.") == "takeaways"
+    assert stat("sacks per game", "The Raiders gave up 2.5 sacks per game.") == "sacks_allowed_per_game"
+
+
+def test_sack_leaders_mean_players_unless_the_claim_is_about_teams(store):
+    assert ask(store, "leaders", season=2024, stat="sacks", n=1)["rows"][0]["stat"] == "def_sacks"
+    team = ask(store, "leaders", "The defense led the league in sacks.", season=2023, stat="sacks", n=1)
+    assert team["rows"][0]["entity_id"] == "LV" and team["rows"][0]["stat"] == "sacks"
+
+
+def test_week_sums_rebuild_the_season_table(store, paths):
+    import duckdb
+    con = duckdb.connect(str(paths / "nfl.duckdb"), read_only=True)
+    found = [(season, column) for season, column, _ in build.reconcile(con) if season == 2023]
+    con.close()
+    assert found == []
+
+
+def test_week_table_drops_the_weekly_epa_columns(paths):
+    import duckdb
+    con = duckdb.connect(str(paths / "nfl.duckdb"), read_only=True)
+    names = {row[0] for row in con.execute("DESCRIBE player_week").fetchall()}
+    con.close()
+    assert not names & set(build.WEEKLY_EPA) and "rushing_first_downs" in names
+
+
+def test_alias_merge_rules(tmp_path):
+    hand = tmp_path / "hand.yaml"
+    generated = tmp_path / "generated.yaml"
+    hand.write_text("player:\n  carries: [rushes]\n  receptions: [catches]\nteam:\n  turnovers: [giveaways]\n",
+                    encoding="utf-8")
+    assert tool.load_aliases(hand, tmp_path / "missing.yaml")[1] == []
+    generated.write_text("player:\n  carries: [rushes, totes]\n  receptions: [rushes]\n  touches: [catches]\n"
+                         "team:\n  turnovers: [giveaways, miscues]\n", encoding="utf-8")
+    merged, warnings = tool.load_aliases(hand, generated)
+    assert merged["player"]["rushes"] == "carries" and merged["player"]["totes"] == "carries"
+    assert merged["player"]["catches"] == "receptions" and merged["team"]["miscues"] == "turnovers"
+    assert warnings == ["player: 'rushes' -> receptions skipped, already carries",
+                        "player: 'catches' -> touches skipped, already receptions"]
+    assert merged["player"]["rushes per game"] == "carries_per_game"
+    clash = tmp_path / "clash.yaml"
+    clash.write_text("player:\n  carries: [rushes]\n  receptions: [rushes]\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        tool.load_aliases(clash, tmp_path / "missing.yaml")
+
+
+def test_shipped_aliases_merge_without_a_crash():
+    merged, warnings = tool.load_aliases()
+    assert merged["player"]["passer rating"] == "passer_rating" and merged["team"]["ypp"] == "yards_per_play"
+    assert isinstance(warnings, list)
+    assert merged["player"]["adot"] == "adot" and merged["player"]["cpoe"] == "cpoe"
+
+
+@pytest.mark.parametrize("words, folded", [
+    ("rushes of 20+ yards", "rushes of 20 plus yards"),
+    ("Completion %", "completion pct"),
+    ("completion percentage", "completion pct"),
+    ("red-zone TD percent", "red zone td pct"),
+])
+def test_fold_keeps_plus_and_percent(words, folded):
+    assert tool._fold(words) == folded

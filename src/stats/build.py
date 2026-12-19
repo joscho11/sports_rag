@@ -10,6 +10,18 @@ Counting choices (season tables are regular season only):
 - rushing yards: rushing_yards plus lateral_rushing_yards, excluding two-point tries.
 - EPA per play and success rate: pbp pass or rush plays with a non-null epa.
 - points: schedules scores, never pbp total_* (D75).
+- player_week: the regular season weekly rows of player_stats_week.parquet; its sums rebuild player_season.
+- pbp player stats (2015 on, grouped by player id per D93): red zone targets and carries are pass or rush
+  attempts with yardline_100 <= 20 (two-point tries excluded); rushing success rate counts rush attempts with a
+  non-null epa, kneels and two-point tries excluded; CPOE is the mean cpoe over attempts that carry one.
+- team turnovers: interceptions charged to the passing team plus lost fumbles charged to the fumbling team
+  (fumbled_1_team), two-point tries excluded. Takeaways are the opponent's turnovers; sacks are sack plays.
+- team plays and yards per play: rush attempts + pass attempts + sacks; yards are rushing + gross passing - sack yards.
+- red zone drives: possessions rebuilt from play order (a kickoff belongs to the receiving team), because the
+  nflverse drive id merges possessions in some games (D109). A red zone drive has a pass or run with
+  yardline_100 <= 20; it counts as a touchdown drive when the offense scores on a pass or run.
+- third down rate counts plays flagged third_down_converted or third_down_failed.
+- rate columns are stored as percentages (0 to 100).
 """
 
 import argparse
@@ -30,11 +42,18 @@ FIRST_CONTACT_SEASON = 2018
 
 # Columns that player_stats fills with zeros or near zeros in seasons where nflverse has no data.
 UNRECORDED = {
-    "targets": (2003, 2008),  # D123
+    "targets": (2003, 2008),  # D123, D126
+    "receiving_air_yards": (1999, 2008),  # season sums are 0 to 11,000 against 135,000 or more from 2009
+    "passing_air_yards": (1999, 2005),  # same check; 2006 on matches the receiving total
     "def_tackles_for_loss": (2003, 2011),  # D112
     "def_qb_hits": (2003, 2005),  # D112
 }
 
+# player_stats columns beyond PLAYER_COLUMNS that the weekly and season tables both keep
+EXTRA_COLUMNS = ("receiving_air_yards", "passing_air_yards", "special_teams_tds")
+# The weekly file's EPA and rushing first down columns disagree with the season file and with pbp (D129), so
+# player_week leaves out the EPA columns and rebuilds rushing first downs from pbp.
+WEEKLY_EPA = ("passing_epa", "rushing_epa", "receiving_epa")
 PLAYER_COLUMNS = (
     "games", "completions", "attempts", "passing_yards", "passing_tds", "passing_interceptions",
     "sacks_suffered", "passing_epa", "carries", "rushing_yards", "rushing_tds", "rushing_epa",
@@ -61,7 +80,21 @@ TEAM_STATS = {
     "def_epa_per_play": (None, "defensive EPA per play allowed", True, PBP),
     "off_success_rate": (None, "offensive success rate", False, PBP),
     "def_success_rate": (None, "defensive success rate allowed", True, PBP),
+    "plays": (None, "offensive plays (rushes, pass attempts and sacks)", False, PBP),
+    "yards_per_play": (None, "yards per play (rushing plus net passing yards over offensive plays)", False, PBP),
+    "third_down_rate": (None, "third down conversion rate (percent)", False, PBP),
+    "red_zone_td_rate": (None, "red zone touchdown rate (percent of red zone drives)", False, PBP),
+    "turnovers": (None, "turnovers (interceptions thrown plus fumbles lost)", True, PBP),
+    "takeaways": (None, "takeaways (opponent interceptions thrown plus fumbles lost)", False, PBP),
+    "sacks": (None, "sacks by the defense", False, PBP),
+    "sacks_allowed": (None, "sacks allowed", True, PBP),
 }
+# Counting team stats that also answer "per game" through <stat>_per_game.
+TEAM_COUNTING = ("points_for", "points_against", "pass_attempts", "rush_attempts", "net_passing_yards", "gross_passing_yards", "rushing_yards",
+                 "plays", "turnovers", "takeaways", "sacks", "sacks_allowed")
+for _stat in TEAM_COUNTING:
+    _column, _label, _lower, _source = TEAM_STATS[_stat]
+    TEAM_STATS[f"{_stat}_per_game"] = (None, f"{_label.split(' (')[0]} per game", _lower, _source)
 
 
 def franchise_sql(column):
@@ -69,9 +102,21 @@ def franchise_sql(column):
     return f"CASE {column} {cases} ELSE {column} END"
 
 
+def passer_rating_sql(completions, attempts, yards, tds, interceptions):
+    """The NFL passer rating; each of the four components is clamped to 0 through 2.375."""
+    def clamp(part):
+        return f"least(greatest({part}, 0), 2.375)"
+
+    a = f"nullif({attempts}, 0)::DOUBLE"
+    parts = (f"({completions} / {a} - 0.3) * 5", f"({yards} / {a} - 3) * 0.25", f"{tds} / {a} * 20",
+             f"2.375 - {interceptions} / {a} * 25")
+    return f"(({' + '.join(clamp(p) for p in parts)}) / 6 * 100)"
+
+
 def team_season_sql(through_week=None):
     """One row per team and season from the regular season games played through the given week."""
     cut = "" if through_week is None else f"AND week <= {int(through_week)}"
+    per_game = ", ".join(f"{c}::DOUBLE / games AS {c}_per_game" for c in TEAM_COUNTING)
     return f"""
     WITH played AS (
         SELECT * FROM game WHERE game_type = 'REG' AND home_score IS NOT NULL
@@ -83,21 +128,32 @@ def team_season_sql(through_week=None):
     ), joined AS (
         SELECT s.season, s.team, s.pf, s.pa, o.pass_attempts, o.rush_attempts, o.passing_yards,
             o.sack_yards, o.rushing_yards, o.plays, o.epa, o.successes,
-            d.plays AS def_plays, d.epa AS def_epa, d.successes AS def_successes
+            d.plays AS def_plays, d.epa AS def_epa, d.successes AS def_successes,
+            o.sacks AS sacks_taken, d.sacks AS sacks_made, o.turnovers, d.turnovers AS takeaways,
+            o.third_conv, o.third_att, o.rz_drives, o.rz_tds
         FROM sides s
         LEFT JOIN team_week o ON o.game_id = s.game_id AND o.team = s.team
         LEFT JOIN team_week d ON d.game_id = s.game_id AND d.opponent = s.team
+    ), totals AS (
+        SELECT season, team, count(*) AS games,
+            sum(pf)::BIGINT AS points_for, sum(pa)::BIGINT AS points_against,
+            sum(pf) / count(*) AS points_per_game, sum(pa) / count(*) AS points_allowed_per_game,
+            sum(pass_attempts)::BIGINT AS pass_attempts, sum(rush_attempts)::BIGINT AS rush_attempts,
+            (sum(passing_yards) - sum(sack_yards))::BIGINT AS net_passing_yards,
+            sum(passing_yards)::BIGINT AS gross_passing_yards, sum(rushing_yards)::BIGINT AS rushing_yards,
+            sum(epa) / sum(plays) AS off_epa_per_play, sum(def_epa) / sum(def_plays) AS def_epa_per_play,
+            sum(successes) / sum(plays) AS off_success_rate,
+            sum(def_successes) / sum(def_plays) AS def_success_rate,
+            (sum(pass_attempts) + sum(rush_attempts) + sum(sacks_taken))::BIGINT AS plays,
+            (sum(rushing_yards) + sum(passing_yards) - sum(sack_yards))::DOUBLE
+                / nullif(sum(pass_attempts) + sum(rush_attempts) + sum(sacks_taken), 0) AS yards_per_play,
+            100.0 * sum(third_conv) / nullif(sum(third_att), 0) AS third_down_rate,
+            100.0 * sum(rz_tds) / nullif(sum(rz_drives), 0) AS red_zone_td_rate,
+            sum(turnovers)::BIGINT AS turnovers, sum(takeaways)::BIGINT AS takeaways,
+            sum(sacks_made)::BIGINT AS sacks, sum(sacks_taken)::BIGINT AS sacks_allowed
+        FROM joined GROUP BY season, team
     )
-    SELECT season, team, count(*) AS games,
-        sum(pf)::BIGINT AS points_for, sum(pa)::BIGINT AS points_against,
-        sum(pf) / count(*) AS points_per_game, sum(pa) / count(*) AS points_allowed_per_game,
-        sum(pass_attempts)::BIGINT AS pass_attempts, sum(rush_attempts)::BIGINT AS rush_attempts,
-        (sum(passing_yards) - sum(sack_yards))::BIGINT AS net_passing_yards,
-        sum(passing_yards)::BIGINT AS gross_passing_yards, sum(rushing_yards)::BIGINT AS rushing_yards,
-        sum(epa) / sum(plays) AS off_epa_per_play, sum(def_epa) / sum(def_plays) AS def_epa_per_play,
-        sum(successes) / sum(plays) AS off_success_rate,
-        sum(def_successes) / sum(def_plays) AS def_success_rate
-    FROM joined GROUP BY season, team
+    SELECT *, {per_game} FROM totals
     """
 
 
@@ -112,6 +168,25 @@ def team_rank_sql(table):
             count(*) OVER (PARTITION BY season) AS n_ranked
         FROM ({table}) WHERE {stat} IS NOT NULL""")
     return " UNION ALL ".join(parts)
+
+
+def target_share_sql(window="", who=""):
+    """Percent of team targets: targets over the targets of each team he played for, from his first to his last
+    game with that team. A player who stayed the whole season gets the full team season, as nflverse does."""
+    return f"""
+    WITH spans AS (
+        SELECT player_id, season, team, min(week) AS first_week, max(week) AS last_week, sum(targets) AS mine
+        FROM player_week WHERE targets IS NOT NULL {window} {who} GROUP BY ALL
+    ), shared AS (
+        SELECT s.player_id, s.season, s.mine, sum(t.targets) AS team_targets FROM spans s
+        JOIN team_target_week t ON t.season = s.season AND t.team = s.team
+            AND t.week BETWEEN s.first_week AND s.last_week
+        GROUP BY ALL
+    )
+    SELECT player_id, season, sum(mine) AS mine, sum(team_targets) AS team_targets,
+        100.0 * sum(mine) / nullif(sum(team_targets), 0) AS target_share
+    FROM shared GROUP BY ALL
+    """
 
 
 def _quote(path):
@@ -140,7 +215,7 @@ def _build_team_week(con):
     scrimmage = "(\"pass\" = 1 OR rush = 1) AND epa IS NOT NULL"
     real = "coalesce(two_point_attempt, 0) = 0"
     con.execute(f"""
-    CREATE TABLE team_week AS
+    CREATE TEMP TABLE team_week_base AS
     SELECT season::INTEGER AS season, week::INTEGER AS week, season_type, game_id,
         {franchise_sql('posteam')} AS team, {franchise_sql('defteam')} AS opponent,
         count(*) FILTER (pass_attempt = 1 AND coalesce(sack, 0) = 0 AND {real}) AS pass_attempts,
@@ -151,31 +226,151 @@ def _build_team_week(con):
             FILTER ({real}), 0) AS rushing_yards,
         count(*) FILTER ({scrimmage}) AS plays,
         coalesce(sum(epa) FILTER ({scrimmage}), 0) AS epa,
-        coalesce(sum(success) FILTER ({scrimmage}), 0) AS successes
+        coalesce(sum(success) FILTER ({scrimmage}), 0) AS successes,
+        count(*) FILTER (sack = 1 AND {real}) AS sacks,
+        count(*) FILTER (third_down_converted = 1 AND {real}) AS third_conv,
+        count(*) FILTER ((third_down_converted = 1 OR third_down_failed = 1) AND {real}) AS third_att
     FROM pbp WHERE posteam IS NOT NULL AND posteam <> ''
     GROUP BY ALL
+    """)
+    # A fumble is charged to the fumbling team, which on a kick return is not the team with the ball.
+    con.execute(f"""
+    CREATE TEMP TABLE turnover_week AS
+    SELECT game_id, team, count(*)::BIGINT AS turnovers FROM (
+        SELECT game_id, {franchise_sql('posteam')} AS team FROM pbp
+        WHERE interception = 1 AND {real} AND posteam IS NOT NULL AND posteam <> ''
+        UNION ALL
+        SELECT game_id, {franchise_sql('coalesce(fumbled_1_team, posteam)')} FROM pbp
+        WHERE fumble_lost = 1 AND {real} AND posteam IS NOT NULL AND posteam <> ''
+    ) GROUP BY ALL
+    """)
+    con.execute(f"""
+    CREATE TEMP TABLE red_zone_week AS
+    WITH plays AS (
+        SELECT game_id, play_id, play_type, yardline_100, touchdown, td_team,
+            CASE WHEN play_type = 'kickoff' THEN defteam ELSE posteam END AS owner
+        FROM pbp
+        WHERE play_type IN ('pass', 'run', 'qb_kneel', 'qb_spike', 'punt', 'field_goal', 'kickoff') AND {real}
+            AND posteam IS NOT NULL AND posteam <> ''
+    ), flagged AS (
+        SELECT *, CASE WHEN owner IS DISTINCT FROM lag(owner) OVER w THEN 1 ELSE 0 END AS starts
+        FROM plays WINDOW w AS (PARTITION BY game_id ORDER BY play_id)
+    ), numbered AS (
+        SELECT *, sum(starts) OVER (PARTITION BY game_id ORDER BY play_id) AS drive_no FROM flagged
+    ), drives AS (
+        SELECT game_id, drive_no, owner,
+            coalesce(bool_or(play_type IN ('pass', 'run') AND yardline_100 <= 20), false) AS red_zone,
+            coalesce(bool_or(play_type IN ('pass', 'run') AND touchdown = 1 AND td_team = owner), false) AS scored
+        FROM numbered GROUP BY ALL
+    )
+    SELECT game_id, {franchise_sql('owner')} AS team,
+        count(*) FILTER (red_zone)::BIGINT AS rz_drives, count(*) FILTER (red_zone AND scored)::BIGINT AS rz_tds
+    FROM drives GROUP BY ALL
+    """)
+    con.execute("""
+    CREATE TABLE team_week AS
+    SELECT b.*, coalesce(t.turnovers, 0) AS turnovers, coalesce(r.rz_drives, 0) AS rz_drives,
+        coalesce(r.rz_tds, 0) AS rz_tds
+    FROM team_week_base b
+    LEFT JOIN turnover_week t ON t.game_id = b.game_id AND t.team = b.team
+    LEFT JOIN red_zone_week r ON r.game_id = b.game_id AND r.team = b.team
+    """)
+
+
+def _recorded(column, source="w"):
+    """The column with its unrecorded seasons nulled."""
+    if column not in UNRECORDED:
+        return f"{source}.{column}"
+    first, last = UNRECORDED[column]
+    return f"CASE WHEN {source}.season BETWEEN {first} AND {last} THEN NULL ELSE {source}.{column} END"
+
+
+def _build_pbp_weeks(con):
+    """One row per player, season and week with the pbp counts. Grouped by id, never by name (D93)."""
+    real = "coalesce(two_point_attempt, 0) = 0"
+    counted = "(epa IS NOT NULL AND coalesce(qb_kneel, 0) = 0)::INTEGER"
+    zeros = ("yac", "rz_targets", "rz_carries", "rush_successes", "rush_success_plays", "rushes_10", "rushes_20",
+             "rush_fd", "cpoe_sum", "cpoe_n")
+
+    def role(player_id, values, where):
+        row = {z: "0" for z in zeros} | values
+        columns = ", ".join(f"{row[z]} AS {z}" for z in zeros)
+        return (f"SELECT {player_id} AS player_id, season, week, {columns} FROM pbp "
+                f"WHERE season_type = 'REG' AND {player_id} IS NOT NULL AND {where}")
+
+    parts = (
+        role("receiver_player_id", {"yac": "coalesce(yards_after_catch, 0)"}, f"complete_pass = 1 AND {real}"),
+        role("receiver_player_id", {"rz_targets": "(yardline_100 <= 20)::INTEGER"},
+             f"pass_attempt = 1 AND {real}"),
+        role("lateral_receiver_player_id", {"yac": "coalesce(lateral_receiving_yards, 0)"},
+             f"complete_pass = 1 AND {real}"),
+        role("rusher_player_id", {"rz_carries": "(yardline_100 <= 20)::INTEGER",
+                                  "rush_successes": f"coalesce(success, 0)::INTEGER * {counted}",
+                                  "rush_success_plays": counted,
+                                  "rushes_10": "(rushing_yards >= 10)::INTEGER",
+                                  "rushes_20": "(rushing_yards >= 20)::INTEGER",
+                                  "rush_fd": "coalesce(first_down_rush, 0)::INTEGER"},
+             f"rush_attempt = 1 AND {real}"),
+        role("passer_player_id", {"cpoe_sum": "coalesce(cpoe, 0)", "cpoe_n": "(cpoe IS NOT NULL)::INTEGER"},
+             f"pass_attempt = 1 AND {real}"),
+    )
+    con.execute(f"""
+    CREATE TEMP TABLE pbp_player_week AS
+    SELECT player_id, season::INTEGER AS season, week::INTEGER AS week,
+        {', '.join(f'sum({z})::BIGINT AS {z}' for z in zeros if z not in ('cpoe_sum',))},
+        sum(cpoe_sum) AS cpoe_sum
+    FROM ({' UNION ALL '.join(parts)}) GROUP BY ALL
+    """)
+
+
+WEEK_COLUMNS = tuple(c for c in PLAYER_COLUMNS if c != "games" and c not in WEEKLY_EPA) + EXTRA_COLUMNS
+# columns whose weekly sums must rebuild the season row
+RECONCILED = WEEK_COLUMNS + ("receiving_yards_after_catch", "red_zone_targets", "red_zone_carries", "rush_successes",
+                             "rush_success_plays", "cpoe_n", "rushes_10_plus", "rushes_20_plus", "rushing_first_downs")
+
+
+def _gated(season, active, value):
+    """A pbp count for players with activity in a pbp season. Null elsewhere, so absent never reads as zero."""
+    return f"CASE WHEN {season} >= {FIRST_PBP_SEASON} AND {active} THEN coalesce({value}, 0) END"
+
+
+def _build_player_week(con, raw_dir):
+    selected = ", ".join(f"{_recorded(c)} AS {c}" for c in WEEK_COLUMNS)
+    con.execute(f"""
+    CREATE TABLE player_week AS
+    SELECT w.player_id, w.player_display_name AS player_name, w.position, w.position_group,
+        w.season::INTEGER AS season, w.week::INTEGER AS week, {franchise_sql('w.team')} AS team, 1 AS games,
+        {selected},
+        {_gated('w.season', 'w.receptions > 0', 'p.yac')} AS receiving_yards_after_catch,
+        {_gated('w.season', 'w.targets > 0', 'p.rz_targets')} AS red_zone_targets,
+        {_gated('w.season', 'w.carries > 0', 'p.rz_carries')} AS red_zone_carries,
+        {_gated('w.season', 'w.carries > 0', 'p.rush_successes')} AS rush_successes,
+        {_gated('w.season', 'w.carries > 0', 'p.rush_success_plays')} AS rush_success_plays,
+        {_gated('w.season', 'w.carries > 0', 'p.rush_fd')} AS rushing_first_downs,
+        {_gated('w.season', 'w.carries > 0', 'p.rushes_10')} AS rushes_10_plus,
+        {_gated('w.season', 'w.carries > 0', 'p.rushes_20')} AS rushes_20_plus,
+        {_gated('w.season', 'w.attempts > 0', 'p.cpoe_sum')} AS cpoe_sum,
+        {_gated('w.season', 'w.attempts > 0', 'p.cpoe_n')} AS cpoe_n
+    FROM read_parquet({_quote(raw_dir / 'player_stats_week.parquet')}) w
+    LEFT JOIN pbp_player_week p ON p.player_id = w.player_id AND p.season = w.season AND p.week = w.week
+    WHERE w.player_id IS NOT NULL AND w.player_id <> '0' AND w.season >= {FIRST_STATS_SEASON}
+        AND w.season_type = 'REG'
+    """)
+    con.execute("""
+    CREATE TABLE team_target_week AS
+    SELECT season, team, week, sum(targets)::BIGINT AS targets FROM player_week WHERE targets IS NOT NULL GROUP BY ALL
     """)
 
 
 def _build_player_season(con, raw_dir):
-    selected = []
-    for column in PLAYER_COLUMNS:
-        expression = f"s.{column}"
-        if column in UNRECORDED:
-            first, last = UNRECORDED[column]
-            expression = f"CASE WHEN s.season BETWEEN {first} AND {last} THEN NULL ELSE s.{column} END"
-        selected.append(f"{expression} AS {column}")
-
-    # A lateral moves yards to a second receiver, who gets them as yards after the catch.
+    selected = ", ".join(f"{_recorded(c, 's')} AS {c}" for c in PLAYER_COLUMNS + EXTRA_COLUMNS)
+    selected += ", s.rushing_first_downs"
     con.execute("""
-    CREATE TEMP TABLE yac AS
-    SELECT player_id, season, sum(yac)::BIGINT AS yac FROM (
-        SELECT receiver_player_id AS player_id, season, yards_after_catch AS yac FROM pbp
-        WHERE season_type = 'REG' AND complete_pass = 1 AND coalesce(two_point_attempt, 0) = 0
-        UNION ALL
-        SELECT lateral_receiver_player_id, season, lateral_receiving_yards FROM pbp
-        WHERE season_type = 'REG' AND complete_pass = 1 AND coalesce(two_point_attempt, 0) = 0
-    ) WHERE player_id IS NOT NULL GROUP BY ALL
+    CREATE TEMP TABLE pbp_season AS
+    SELECT player_id, season, sum(yac) AS yac, sum(rz_targets) AS rz_targets, sum(rz_carries) AS rz_carries,
+        sum(rush_successes) AS rush_successes, sum(rush_success_plays) AS rush_success_plays,
+        sum(cpoe_sum) AS cpoe_sum, sum(cpoe_n) AS cpoe_n, sum(rushes_10) AS rushes_10, sum(rushes_20) AS rushes_20
+    FROM pbp_player_week GROUP BY ALL
     """)
     # PFR adds a 2TM or 3TM total row beside the per team rows of a traded player.
     con.execute(f"""
@@ -195,16 +390,49 @@ def _build_player_season(con, raw_dir):
     con.execute(f"""
     CREATE TABLE player_season AS
     SELECT s.player_id, s.player_display_name AS player_name, s.position, s.position_group,
-        s.season::INTEGER AS season, {franchise_sql('s.recent_team')} AS team, {', '.join(selected)},
-        CASE WHEN s.season >= {FIRST_PBP_SEASON} AND s.receptions > 0 THEN y.yac END
-            AS receiving_yards_after_catch,
+        s.season::INTEGER AS season, {franchise_sql('s.recent_team')} AS team, {selected},
+        s.rushing_10 AS rushes_10_plus, s.rushing_20 AS rushes_20_plus,
+        {_gated('s.season', 's.receptions > 0', 'y.yac')} AS receiving_yards_after_catch,
+        {_gated('s.season', 's.targets > 0', 'y.rz_targets')} AS red_zone_targets,
+        {_gated('s.season', 's.carries > 0', 'y.rz_carries')} AS red_zone_carries,
+        {_gated('s.season', 's.carries > 0', 'y.rush_successes')} AS rush_successes,
+        {_gated('s.season', 's.carries > 0', 'y.rush_success_plays')} AS rush_success_plays,
+        {_gated('s.season', 's.attempts > 0', 'y.cpoe_sum')} AS cpoe_sum,
+        {_gated('s.season', 's.attempts > 0', 'y.cpoe_n')} AS cpoe_n,
+        t.target_share,
         s.receiving_yards_after_catch AS source_receiving_yards_after_catch,
         c.yards_after_contact
     FROM read_parquet({_quote(raw_dir / 'player_stats_reg.parquet')}) s
-    LEFT JOIN yac y ON y.player_id = s.player_id AND y.season = s.season
+    LEFT JOIN pbp_season y ON y.player_id = s.player_id AND y.season = s.season
     LEFT JOIN contact c ON c.player_id = s.player_id AND c.season = s.season
+    LEFT JOIN ({target_share_sql()}) t ON t.player_id = s.player_id AND t.season = s.season
     WHERE s.player_id IS NOT NULL AND s.player_id <> '0' AND s.season >= {FIRST_STATS_SEASON}
     """)
+
+
+def reconcile(con, tolerance=0.001):
+    """[(season, column, rows)] where the weekly sums of player_week differ from player_season, plus the
+    season rows with no weekly rows (column "no_week_rows") and the weekly players with no season row."""
+    sums = ", ".join(f"sum({c}) AS {c}" for c in RECONCILED)
+    # rushes of 10 and 20 yards and rushing first downs exist weekly only where pbp does
+    since = {c: f"s.season >= {FIRST_PBP_SEASON} AND " for c in ("rushes_10_plus", "rushes_20_plus", "rushing_first_downs")}
+    checks = ", ".join(
+        f"count(*) FILTER ({since.get(c, '')}abs(coalesce(s.{c}, 0) - coalesce(w.{c}, 0)) > {tolerance}) AS {c}"
+        for c in RECONCILED)
+    found = con.execute(f"""
+        WITH w AS (SELECT player_id, season, count(*) AS games, {sums} FROM player_week GROUP BY ALL)
+        SELECT s.season, count(*) FILTER (w.player_id IS NULL) AS no_week_rows,
+            count(*) FILTER (abs(coalesce(s.games, 0) - coalesce(w.games, 0)) > 0) AS games, {checks}
+        FROM player_season s LEFT JOIN w ON w.player_id = s.player_id AND w.season = s.season
+        GROUP BY s.season ORDER BY s.season""")
+    names = [d[0] for d in found.description]
+    out = [(row[0], column, row[i]) for row in found.fetchall()
+           for i, column in enumerate(names) if i > 0 and row[i]]
+    orphans = con.execute("""
+        SELECT w.season, count(DISTINCT w.player_id) FROM player_week w
+        LEFT JOIN player_season s ON s.player_id = w.player_id AND s.season = w.season
+        WHERE s.player_id IS NULL GROUP BY w.season ORDER BY w.season""").fetchall()
+    return out + [(season, "no_season_row", n) for season, n in orphans]
 
 
 def _build_meta(con, raw_dir):
@@ -226,12 +454,15 @@ def build(raw_dir=RAW_DIR, db_path=DB_PATH):
         con.execute(f"CREATE TEMP VIEW pbp AS SELECT * FROM {_pbp_source(raw_dir)}")
         _build_game(con, raw_dir)
         _build_team_week(con)
+        _build_pbp_weeks(con)
+        _build_player_week(con, raw_dir)
         _build_player_season(con, raw_dir)
         con.execute(f"CREATE TABLE team_season AS {team_season_sql()}")
         con.execute(f"CREATE TABLE team_season_rank AS {team_rank_sql('SELECT * FROM team_season')}")
         _build_meta(con, raw_dir)
-        tables = ("player_season", "team_week", "team_season", "team_season_rank", "game")
+        tables = ("player_season", "player_week", "team_week", "team_season", "team_season_rank", "game")
         counts = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
+        counts["week_sum_mismatches"] = len(reconcile(con))
     finally:
         con.close()
     os.replace(staging, db_path)
@@ -244,7 +475,7 @@ def main():
     parser.add_argument("--db", default=DB_PATH)
     args = parser.parse_args()
     for table, rows in build(args.raw_dir, args.db).items():
-        print(f"{table}: {rows:,} rows")
+        print(f"{table}: {rows:,}")
 
 
 if __name__ == "__main__":

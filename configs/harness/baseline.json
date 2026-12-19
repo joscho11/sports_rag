@@ -1,6 +1,6 @@
 {
-  "config_hash": "ad54b63e3675",
-  "git": "47a869d",
+  "config_hash": "8b86ee1e9e2a",
+  "git": "4be4832",
   "metrics": {
     "citation_precision": 0.7037,
     "macro_f1": 0.973856,
@@ -8,12 +8,12 @@
   },
   "n": 60,
   "prompt_sha256": "e4b3692a23e40dd340b080e6240b3959d4376945013e47105c8710f78d6e5a43",
-  "reason": "Stage 7 stat tool",
+  "reason": "Stage 7b coverage",
   "subset_sha256": "7bb9e4a5c84eb632f5875b3c6b8a9878d55721a1c91c807473ddd135fef83fbf",
   "tolerances": {
     "citation_precision": 0.05,
     "macro_f1": 0.03,
     "recall_at_5": 0.03
   },
-  "updated": "2026-12-18"
+  "updated": "2026-12-19"
 }

@@ -32,17 +32,23 @@ def as_of(store):
     return f"{store.as_of} week {store.through_week}"
 
 
+def router_prompt(cfg):
+    """The router prompt file the config names, else the router's default."""
+    return llm.ROOT / cfg["router_prompt"] if cfg.get("router_prompt") else router.PROMPT
+
+
 def hash_parts(cfg, store=None):
     """The extra run fingerprint inputs of the stat arm. Empty when the tool is off, so old hashes hold."""
     if not enabled(cfg):
         return {}
-    return {"rag_v2": closed_book.file_hash(pipeline.STAT_PROMPT), "router_v1": closed_book.file_hash(router.PROMPT),
-            "stats_as_of": as_of(store or open_store())}
+    return {"rag_v2": closed_book.file_hash(pipeline.STAT_PROMPT),
+            "router_prompt": closed_book.file_hash(router_prompt(cfg)), "stats_as_of": as_of(store or open_store())}
 
 
 def lookup(claim, cfg, store, complete=None):
     """{"route", "result", "rows", "passages"} for one claim. rows and passages are empty without a hit."""
-    route = router.route(claim["text"], cfg["provider"], model=cfg["model"], complete=complete)
+    route = router.route(claim["text"], cfg["provider"], model=cfg["model"], complete=complete,
+                         prompt_path=router_prompt(cfg))
     result = None
     if route["stat_checkable"]:
         result = store.execute(route["tool"], route["args"], context=claim["text"])

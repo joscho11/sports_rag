@@ -6,11 +6,12 @@ its args. The reply is validated here; an invalid one is retried once with the e
 
 import json
 import re
+from pathlib import Path
 
 from src import llm
 from src.stats.tool import TOOLS
 
-PROMPT = llm.ROOT / "configs" / "prompts" / "router_v1.txt"
+PROMPT = llm.ROOT / "configs" / "prompts" / "router_v2.txt"
 NUMERIC = re.compile(
     r"\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
     r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|"
@@ -18,7 +19,8 @@ NUMERIC = re.compile(
     r"led|leads?|leading|leaders?|most|fewest|least|best|worst|top|bottom|rank\w*|highest|lowest|record)\b", re.I)
 COMPARISONS = ("equals", "more_than", "less_than", "rank", "leader")
 
-PARTIAL_SEASON = re.compile(r"\bweeks?\b|\bthrough\b|\bstart\b|\b(?:first|opening) (?:\w+ )?games?\b", re.I)
+PARTIAL_SEASON = re.compile(r"\bweeks?\b|\bthrough\b|\bstart\b|\bso far\b|\bto date\b|"
+                            r"\b(?:first|opening) (?:\w+ )?games?\b", re.I)
 TEXT_ARGS = ("player", "team", "stat")
 
 
@@ -31,8 +33,8 @@ def prefilter(claim_text):
     return bool(NUMERIC.search(claim_text))
 
 
-def build_prompt(claim_text, error=None):
-    prompt = PROMPT.read_text(encoding="utf-8").replace("{claim}", claim_text)
+def build_prompt(claim_text, error=None, prompt_path=None):
+    prompt = Path(prompt_path or PROMPT).read_text(encoding="utf-8").replace("{claim}", claim_text)
     if error:
         prompt += f"\nYour previous reply was invalid: {error}. Reply with one corrected JSON object.\n"
     return prompt
@@ -51,6 +53,13 @@ def _arg(tool, name, value):
         if not isinstance(value, str) or not value.strip():
             raise Invalid(f"args.{name} must be a non-empty string")
         return value.strip()
+    if name == "weeks":
+        if not isinstance(value, (list, tuple)) or len(value) != 2:
+            raise Invalid("args.weeks must be [first week, last week]")
+        first, last = _whole(name, value[0]), _whole(name, value[1])
+        if not 1 <= first <= last:
+            raise Invalid("args.weeks must be [first week, last week] with first not after last")
+        return [first, last]
     if name == "season" and isinstance(value, list):
         if tool != "player_season" or not 1 <= len(value) <= 3:
             raise Invalid("args.season may be a list of 1 to 3 years for player_season only")
@@ -87,7 +96,7 @@ def validate(reply_text):
     return out | {"tool": tool, "args": {k: _arg(tool, k, v) for k, v in args.items()}}
 
 
-def route(claim_text, provider, model=None, complete=None):
+def route(claim_text, provider, model=None, complete=None, prompt_path=None):
     """The routing decision for one claim, plus "prefiltered", "error", "calls" and token count.
 
     complete has the signature of llm.complete_cached, so tests can pass a fake.
@@ -100,14 +109,17 @@ def route(claim_text, provider, model=None, complete=None):
     complete = complete or llm.complete_cached
     error = None
     for _ in range(2):
-        reply = complete(build_prompt(claim_text, error), provider, model=model, json_mode=True)
+        reply = complete(build_prompt(claim_text, error, prompt_path), provider, model=model, json_mode=True)
         found["calls"] += 1
         found["tokens"] += (reply.get("input_tokens") or 0) + (reply.get("output_tokens") or 0)
         try:
             decided = validate(reply["text"])
             # llama3.2:3b adds through_week to full season claims, which would fetch a partial total.
             if decided["args"] and not PARTIAL_SEASON.search(claim_text):
-                decided["args"].pop("through_week", None)
+                for name in ("through_week", "weeks"):
+                    decided["args"].pop(name, None)
+            if decided["args"] and "through_week" in decided["args"] and "weeks" in decided["args"]:
+                raise Invalid("send through_week or weeks, not both")
             return found | decided | {"error": None}
         except Invalid as problem:
             error = found["error"] = str(problem)

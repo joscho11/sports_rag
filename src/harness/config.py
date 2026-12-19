@@ -9,7 +9,7 @@ from src import runs
 ROOT = Path(__file__).resolve().parents[2]
 STAGE = "06_harness"
 OUT = ROOT / "runs" / "harness"
-CLAIM_SPLITS = ("dev", "script_holdout")  # have labels, so they get a model run
+CLAIM_SPLITS = ("dev", "script_holdout", "script_holdout_v2")  # have labels, so they get a model run
 VARIANT_SPLITS = ("name_variants_dev", "name_variants_current_dev")  # retrieval only
 SPLITS = CLAIM_SPLITS + VARIANT_SPLITS  # test is not a member, so no code path can load it
 RETRIEVERS = ("dense", "bm25", "hybrid", "hybrid_page")
@@ -17,7 +17,7 @@ RETRIEVAL_SOURCES = ("saved", "live")
 METRIC_GROUPS = ("classification", "retrieval", "citations")
 KEYS = ("corpus", "retriever", "matcher", "embed_model", "k_retrieve", "k_prompt", "prompt", "provider", "model",
         "retrieval_source", "metrics")
-OPTIONAL_KEYS = ("stat_tool",)  # left out of older configs so their run hashes do not move
+OPTIONAL_KEYS = ("stat_tool", "router_prompt")  # left out of older configs so their run hashes do not move
 
 
 def load(path, **overrides):
@@ -42,6 +42,8 @@ def check(cfg):
         raise ValueError("need 0 < k_prompt <= k_retrieve <= 50")
     if not isinstance(cfg.get("stat_tool", False), bool):
         raise ValueError("stat_tool must be true or false")
+    if "router_prompt" in cfg and not (ROOT / str(cfg["router_prompt"])).is_file():
+        raise ValueError(f"router_prompt {cfg['router_prompt']!r} is not a file under the repo")
     if cfg.get("stat_tool") and cfg["retriever"] != "hybrid_page":
         raise ValueError("stat_tool is only defined on top of the hybrid_page retriever")
     return cfg

@@ -1,15 +1,20 @@
 """Pull NFL schedules and player season stats from nflverse into data/raw/nflverse/.
 
 Run from the repo root:
-    python -m src.corpus.nflverse [--refresh]
+    python -m src.corpus.nflverse [--refresh | --week-stats]
 
 Outputs (all Parquet, plus meta.json):
 - schedules.parquet: 1999-2026 games.
 - player_stats_reg.parquet and player_stats_post.parquet: 1999-2026 player season stats.
 
+- player_stats_week.parquet: regular season weekly player rows, 1999 through the last 2026 week in
+  player_stats_reg. Built only by `--week-stats`, which copies local files and downloads nothing.
+
 Environment:
 - NFLVERSE_DIR (optional, read-only): if it holds schedules_1999_2025.parquet, that file is
   reused for 1999-2025 and only 2026 is pulled. Otherwise 1999-2025 is pulled too.
+  `--week-stats` needs NFLVERSE_DIR: it reads player_stats_1999_2025.parquet there and the newest
+  player_stats_2026_*.parquet in the sibling live_2026 folder.
 
 If every output exists and --refresh is not given, nothing is done.
 """
@@ -31,6 +36,9 @@ OUT_DIR = ROOT / "data" / "raw" / "nflverse"
 SCHEDULE_SEASONS = range(1999, 2026)
 REUSE_FILE = "schedules_1999_2025.parquet"
 STAT_SEASONS = range(1999, 2027)
+WEEK_FILE = "player_stats_1999_2025.parquet"
+LIVE_FOLDER = "live_2026"
+WEEK_OUT = "player_stats_week.parquet"
 CURRENT_SEASON = 2026
 SPORT = "nfl"
 SOURCE_TIER = 1
@@ -156,6 +164,34 @@ def run(refresh=False):
     print(f"through_week: {meta['through_week']}")
 
 
+def build_week_stats():
+    """Copy the weekly player rows from the reused NFLVERSE_DIR files into WEEK_OUT and record them in meta.json."""
+    load_dotenv(ROOT / ".env")
+    nflverse_dir = os.getenv("NFLVERSE_DIR")
+    if not nflverse_dir:
+        raise SystemExit("--week-stats needs NFLVERSE_DIR")
+    history = Path(nflverse_dir) / WEEK_FILE
+    live = sorted((Path(nflverse_dir).parent / LIVE_FOLDER).glob("player_stats_2026_*.parquet"))
+    if not history.is_file() or not live:
+        raise SystemExit(f"missing {history} or a player_stats_2026_*.parquet in {Path(nflverse_dir).parent / LIVE_FOLDER}")
+    meta_path = OUT_DIR / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    last_week = int(meta["through_week"])
+    old, new = pd.read_parquet(history), pd.read_parquet(live[-1])
+    # The 2026 file is a different export, so only the columns both files carry are kept.
+    shared = [c for c in old.columns if c in new.columns]
+    frame = pd.concat([old[old["season"] <= 2025][shared], new[new["season"] == CURRENT_SEASON][shared]],
+                      ignore_index=True)
+    frame = frame[(frame["season_type"] == "REG")
+                  & ((frame["season"] < CURRENT_SEASON) | (frame["week"] <= last_week))]
+    path = _write_atomic(_tag(frame), OUT_DIR / WEEK_OUT)
+    entry = _table_meta(path, frame, f"reused NFLVERSE_DIR file {WEEK_FILE} + {LIVE_FOLDER}/{live[-1].name}")
+    entry["through_week"] = last_week
+    meta["player_stats_week"] = entry
+    _write_atomic_text(meta_path, json.dumps(meta, indent=2))
+    print(f"player_stats_week: {len(frame)} rows through 2026 week {last_week}")
+
+
 def _write_atomic_text(path, text):
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(text, encoding="utf-8")
@@ -165,8 +201,12 @@ def _write_atomic_text(path, text):
 def main():
     parser = argparse.ArgumentParser(description="Pull nflverse schedules and player stats.")
     parser.add_argument("--refresh", action="store_true", help="pull again even if outputs exist")
+    parser.add_argument("--week-stats", action="store_true", help="copy the weekly player rows from NFLVERSE_DIR")
     args = parser.parse_args()
-    run(refresh=args.refresh)
+    if args.week_stats:
+        build_week_stats()
+    else:
+        run(refresh=args.refresh)
 
 
 if __name__ == "__main__":

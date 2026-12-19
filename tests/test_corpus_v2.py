@@ -234,3 +234,37 @@ def test_name_compatible_rejects_a_search_hit_for_another_person():
     assert name_compatible("Gerad Lichtenhan", "Gerad Christian-Lichtenhan")
     assert not name_compatible("John Williams", "Caleb Williams")
     assert not name_compatible("Cam Robertson", "Chase Hendricks")
+
+
+def test_add_top_viewed_adds_new_page_skips_v1_and_logs_rejects(env):
+    pages = {"Pat Example": (50, FOOTBALL, False), "Old Star": (3, FOOTBALL, False),
+             "Some Band": (80, ["Bakers"], False)}
+    client = FakeClient(pages, {50: PLAYER_HTML, 3: PLAYER_HTML}, {"Pat Example": 1500})
+    run = build(env, client)
+    run.cuts = wikipedia_v2.fame_cut_points(run.v1_dir, run.v1_ids)
+    log = run.add_top_viewed(["Pat Example", "Old Star", "Some Band", "No Page"])
+    assert log == {"Pat Example": "added", "Old Star": "already_in_v1", "Some Band": "no_football_category",
+                   "No Page": "no_candidate_page"}
+    assert run.new_ids == {50}
+    record = json.loads((run.corpus.pages_dir / "50.json").read_text(encoding="utf-8"))
+    assert record["fame_tier"] == "high" and record["is_star"] is False
+
+
+def test_top_viewed_titles_follow_the_configured_count(tmp_path):
+    (tmp_path / "top.csv").write_text("rank,title,page_id,views,months_in_top1000\n1,A,1,9,3\n2,B,2,8,3\n3,C,3,7,2\n")
+    config = {"must_include_top_viewed": 2, "top_viewed": {"file": "top.csv"}}
+    assert wikipedia_v2.top_viewed_titles(config, tmp_path) == ["A", "B"]
+
+
+def test_top_viewed_player_test_and_month_range():
+    from src.corpus import top_viewed
+
+    resolver = wikipedia_v2.Resolver(None, {}, {"New England Patriots players"}, set())
+    page = {"disambiguation": False, "categories": {"American football quarterbacks", "1977 births",
+                                                   "New England Patriots players"}}
+    assert top_viewed.is_nfl_player(page, resolver)
+    assert not top_viewed.is_nfl_player({**page, "categories": {"American football quarterbacks"}}, resolver)
+    college = {"American football quarterbacks", "1977 births", "Indiana Hoosiers football players"}
+    assert not top_viewed.is_nfl_player({**page, "categories": college}, resolver)
+    assert not top_viewed.is_nfl_player({**page, "disambiguation": True}, resolver)
+    assert top_viewed.month_range("2025-11", "2026-02") == ["2025-11", "2025-12", "2026-01", "2026-02"]

@@ -19,7 +19,7 @@ from src.evals import core, run as closed_book
 from src.evals.core import EVALS, LABELS, PRIVATE, ROOT
 from src.rag import metrics, pipeline
 
-SPLITS = ["dev", "script_holdout"]  # test is not an option, so no run can touch it
+SPLITS = ["dev", "script_holdout", "script_holdout_v2"]  # test is not an option, so no run can touch it
 MATCHERS = ["names", "v1"]
 
 ARTIFACTS = ROOT / "runs" / "04_baseline_rag" / "artifacts"  # notebooks 00 and 04 read Stage 4 results here

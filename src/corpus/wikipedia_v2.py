@@ -329,6 +329,28 @@ class BuildV2:
                 print(f"{number} of {len(players)} names resolved", flush=True)
         return rows
 
+    def add_top_viewed(self, titles):
+        """Keep the most-viewed players whatever the v1 star cap decided. Returns {title: status}."""
+        resolver = Resolver(self.client, self.config_v2, self.corpus.categories, self.corpus.names)
+        resolver.lookup(titles)
+        log = {}
+        for title in titles:
+            reason = resolver.judge(title, None)
+            if reason:
+                log[title] = reason
+                continue
+            page = resolver.pages[title]
+            if page["page_id"] in self.v1_ids:
+                log[title] = "already_in_v1"
+                continue
+            parsed = self.parse_page(page["title"])
+            if parsed is None or not resolver.infobox_ok(parsed["html"]):
+                log[title] = "infobox_not_nfl"
+                continue
+            self.save_player({"name": title, "position": None, "birth_year": None, "years": set()}, parsed)
+            log[title] = "added"
+        return log
+
     def context_pages(self, smoke):
         probes = [{"title": f"{year} {f['page']} season", "type": "team_season", "year": year}
                   for year in self.config_v2["team_season_years"] for f in self.config["franchises"]]
@@ -370,6 +392,26 @@ def write_resolution(path, rows):
         writer.writerows(rows)
 
 
+def top_viewed_titles(config_v2, root=ROOT):
+    """The must_include_top_viewed most-viewed titles from the saved pageview ranking."""
+    with open(root / config_v2["top_viewed"]["file"], encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    return [row["title"] for row in rows[:config_v2["must_include_top_viewed"]]]
+
+
+def add_top_viewed_to_marker(build, marker):
+    """Add the must-include pages to a finished v2 run: new page ids go into complete_v2.json."""
+    done = json.loads(marker.read_text(encoding="utf-8"))
+    build.cuts = fame_cut_points(build.v1_dir, build.v1_ids)
+    log = build.add_top_viewed(top_viewed_titles(build.config_v2))
+    if build.failures:
+        raise SystemExit(f"{len(build.failures)} requests failed, marker not changed: {build.failures[:3]}")
+    done["page_ids"] = sorted(set(done["page_ids"]) | build.new_ids)
+    done["top_viewed"] = dict(sorted(log.items()))
+    write_atomic(marker, json.dumps(done).encode("utf-8"))
+    return log
+
+
 def summarize(rows, build):
     status = {}
     for row in rows:
@@ -389,9 +431,18 @@ def main(argv=None, client=None, names=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "raw" / "wikipedia")
     parser.add_argument("--v1-dir", type=Path, default=ROOT / "data" / "raw" / "wikipedia")
     parser.add_argument("--force", action="store_true", help="run even if complete_v2.json exists")
+    parser.add_argument("--top-viewed", action="store_true",
+                        help="add the must-include most-viewed players to a finished v2 corpus and stop")
     args = parser.parse_args(argv)
 
     marker = args.data_dir / "complete_v2.json"
+    if args.top_viewed:
+        config, config_v2 = wikipedia.load_config(), load_config_v2()
+        build = BuildV2(config, config_v2, args.data_dir, args.v1_dir, client)
+        log = add_top_viewed_to_marker(build, marker)
+        print("top viewed:", json.dumps({s: sum(v == s for v in log.values()) for s in sorted(set(log.values()))}),
+              flush=True)
+        return log
     if marker.exists() and not args.force:
         print("Corpus v2 already complete. Use --force to run again.", flush=True)
         return None

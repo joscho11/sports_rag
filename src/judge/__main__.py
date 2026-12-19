@@ -2,7 +2,7 @@
 
     python -m src.judge build [--version v1|v2]
     python -m src.judge run --provider gemini --model ID --set calibration|selfpref|holdout|calibration_v2|selfpref_v2 [--limit N]
-    python -m src.judge stat --set dev|script_holdout [--limit N]
+    python -m src.judge stat --set dev|script_holdout|script_holdout_v2 [--limit N]
     python -m src.judge report --provider gemini --model ID --set calibration|selfpref|holdout|calibration_v2|selfpref_v2
 
 run with --limit 0 only prints how many prompts there are and how many are already saved. Answers are cached,

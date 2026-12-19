@@ -16,7 +16,7 @@ from src.judge import calibration, judge
 
 CONFIG = calibration.ROOT / "configs" / "harness" / "hybrid_page_stat.yaml"
 OUT = calibration.ROOT / "runs" / "stat"
-SETS = ("dev", "script_holdout")
+SETS = ("dev", "script_holdout", "script_holdout_v2")
 SEED = 20261218
 DEV_SAMPLE = 60
 MODEL = "gemini-3.1-pro-preview"

@@ -177,7 +177,7 @@ def test_log_holds_no_claim_text(tmp_path):
 def test_stat_parts_change_the_hash_only_when_on():
     assert statarm.hash_parts(BASE) == {}
     parts = statarm.hash_parts(STAT, Store([ROW]))
-    assert parts["stats_as_of"] == "2026-12-15 week 14" and set(parts) == {"rag_v2", "router_v1", "stats_as_of"}
+    assert parts["stats_as_of"] == "2026-12-15 week 14" and set(parts) == {"rag_v2", "router_prompt", "stats_as_of"}
     later = {**parts, "stats_as_of": "2026-12-22 week 15"}
     assert config.run_hash(STAT, "dev", **parts) != config.run_hash(STAT, "dev", **later)
 
@@ -195,3 +195,52 @@ def test_gate_skips_without_the_stat_database(monkeypatch, tmp_path):
     monkeypatch.setattr(statarm, "DB_PATH", tmp_path / "missing.duckdb")
     with pytest.raises(gate.GateSkipped, match="stat database"):
         gate._check_inputs(STAT)
+
+
+def test_router_v2_adds_player_windows_and_leaves_v1_alone():
+    v1 = (router.PROMPT.parent / "router_v1.txt").read_text(encoding="utf-8")
+    v2 = router.PROMPT.read_text(encoding="utf-8")
+    assert router.PROMPT.name == "router_v2.txt" and STAT["router_prompt"] == "configs/prompts/router_v2.txt"
+    assert '"weeks"' not in v1 and '"weeks": [first week, last week]' in v2
+    assert statarm.router_prompt(STAT) == router.PROMPT and statarm.router_prompt(BASE) == router.PROMPT
+    changed = [i for i, (a, b) in enumerate(zip(v1.split("\n"), v2.split("\n"))) if a != b]
+    assert len(v1.split("\n")) == len(v2.split("\n")) and changed == [1, 5, 16]
+
+
+@pytest.mark.parametrize("extra,wanted", [
+    ({"through_week": "8"}, {"through_week": 8}), ({"weeks": [5, "9"]}, {"weeks": [5, 9]})])
+def test_validator_accepts_player_windows(extra, wanted):
+    reply = {**GOOD, "args": {**ARGS, **extra}}
+    assert router.validate(json.dumps(reply))["args"] == {**ARGS, **wanted}
+
+
+@pytest.mark.parametrize("weeks", [[9, 5], [5], [1, 2, 3], "5-9", [0, 3], ["a", 3]])
+def test_validator_rejects_bad_weeks(weeks):
+    with pytest.raises(router.Invalid):
+        router.validate(json.dumps({**GOOD, "args": {**ARGS, "weeks": weeks}}))
+
+
+def test_weeks_are_for_player_season_only():
+    reply = {**GOOD, "tool": "team_season", "args": {"team": "Zed City", "season": 2023, "stat": "ppg", "weeks": [1, 4]}}
+    with pytest.raises(router.Invalid):
+        router.validate(json.dumps(reply))
+
+
+def test_partial_season_guard_covers_player_calls():
+    reply = json.dumps({**GOOD, "args": {**ARGS, "through_week": 4, "weeks": [1, 4]}})
+    full = router.route("Zed Quimby had 900 receiving yards in 2023.", "ollama", complete=fake(reply))
+    assert full["args"] == ARGS
+    both = router.route("Zed Quimby had 900 receiving yards through Week 4 of 2023.", "ollama",
+                        complete=fake(reply, json.dumps({**GOOD, "args": {**ARGS, "weeks": [1, 4]}})))
+    assert both["args"]["weeks"] == [1, 4] and both["calls"] == 2 and both["error"] is None
+    ranged = router.route("Zed Quimby had 400 receiving yards in Weeks 5 through 9 of 2023.", "ollama",
+                          complete=fake(json.dumps({**GOOD, "args": {**ARGS, "weeks": [5, 9]}})))
+    assert ranged["args"]["weeks"] == [5, 9]
+
+
+def test_script_holdout_v2_is_a_registered_split_without_its_file():
+    from src.judge import statjudge
+    assert config.check_split("script_holdout_v2") == "script_holdout_v2"
+    assert "script_holdout_v2" in config.CLAIM_SPLITS and "script_holdout_v2" in statjudge.SETS
+    assert "test" not in config.SPLITS
+    assert config.run_hash(STAT, "script_holdout_v2") != config.run_hash(STAT, "script_holdout")

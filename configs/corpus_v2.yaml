@@ -49,3 +49,10 @@ position_words:
   K: placekicker
   P: punter
   LS: long snapper
+
+# Must-include tier: the N most-viewed NFL players always get a page, because the v1 star cap (1,500) cut
+# 1,419 of 2,571 non-Hall-of-Fame honorees at random and the v2 name list only covers 2024-2026 rosters.
+must_include_top_viewed: 50
+top_viewed:
+  months: ["2025-12", "2026-11"]
+  file: data/corpus_top50_pageviews.csv

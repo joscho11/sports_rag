@@ -1,0 +1,36 @@
+claim_id,model,label,predicted,cause,note
+c10649e8bb3f0,gemini,supported,contradicted,label,"Tables give 1,879 through Week 13, claim says 1,865"
+c20953d767a34,gemini,supported,not_found,coverage,half-PPR points per game is unknown_stat
+c29fefcf9ec56,gemini,supported,not_found,coverage,No interception rate per dropback; router declined
+c2ba57561c1c6,gemini,supported,not_found,coverage,No player-versus-opponent game lookup
+c31037dcfab8e,gemini,supported,not_found,routing,"Asked for raw targets, not target share"
+c419125a12ae9,gemini,contradicted,not_found,coverage,No EPA per carry stat; router declined
+c44a5f58317e5,gemini,supported,not_found,coverage,Phrase defensive EPA per play allowed not aliased
+c6833b92d60ad,gemini,supported,not_found,routing,Player name passed to team game tool
+c6b1188d415c3,gemini,supported,not_found,coverage,No passer-receiver targets
+c6dec559f0dd9,gemini,supported,not_found,coverage,No team wins stat
+c6e830df24c49,gemini,supported,not_found,routing,Did not route a single-week player stat
+c92d0e1c8ca86,gemini,contradicted,not_found,coverage,No EPA per target stat; router declined
+c932507b7f74b,gemini,supported,not_found,coverage,No passer-receiver targets
+caaf2c7d50f05,gemini,supported,not_found,routing,Did not route a single-week player stat
+cbcd4aaf9a788,gemini,contradicted,not_found,coverage,EPA per target unknown_stat
+cbfa464124998,gemini,supported,not_found,coverage,target_share exists but phrase not aliased
+cc377b7fd5b60,gemini,supported,contradicted,label,Label 162 counts two-point try; official 161
+cd0e85a033f98,gemini,contradicted,not_found,coverage,No EPA per rush stat
+ce70b9202b5f8,gemini,supported,contradicted,coverage,"Alias bug: touchdowns maps to def_tds, returns 0"
+c419125a12ae9,ollama,contradicted,supported,coverage,EPA per carry unknown_stat; wiki wrongly read as support
+c44a5f58317e5,ollama,supported,not_found,routing,player_rank used for a team
+c56abc232db11,ollama,supported,not_found,reasoning,Had 27-12 score rows but answered not_found
+c6833b92d60ad,ollama,supported,not_found,routing,through_week total instead of single week
+c6dec559f0dd9,ollama,supported,not_found,coverage,No team wins stat; also used player_season
+c6e830df24c49,ollama,supported,not_found,routing,through_week total instead of single week
+c7eaab9411d91,ollama,not_found,supported,reasoning,Custom rank marked supported from unrelated wiki
+c92d0e1c8ca86,ollama,contradicted,supported,coverage,EPA per target unknown_stat; wiki wrongly read as support
+c932507b7f74b,ollama,supported,not_found,coverage,No passer-receiver split; got season targets
+caaf2c7d50f05,ollama,supported,not_found,routing,through_week total instead of single week
+cbcd4aaf9a788,ollama,contradicted,not_found,coverage,No EPA per target stat; router declined
+cbdc0234510e1,ollama,not_found,supported,reasoning,Win-probability claim marked supported without evidence
+cbfa464124998,ollama,supported,not_found,coverage,target_share exists but phrase not aliased
+cd0e85a033f98,ollama,contradicted,supported,coverage,EPA per rush unknown_stat; wiki wrongly read as support
+cded3d27038b1,ollama,not_found,supported,reasoning,Custom rank marked supported without evidence
+ce70b9202b5f8,ollama,supported,not_found,coverage,"Alias bug: touchdowns maps to def_tds, returns 0"

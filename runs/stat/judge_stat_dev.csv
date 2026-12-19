@@ -3,3 +3,59 @@ stat-dev-c5198c8f5f5df,c5198c8f5f5df,supported,stat:1,justified
 stat-dev-c0190240bce58,c0190240bce58,contradicted,stat:1,justified
 stat-dev-cd9c1a73ae169,cd9c1a73ae169,supported,stat:1 3495718-4-1,justified
 stat-dev-c7f70d0370d19,c7f70d0370d19,supported,stat:1,justified
+stat-dev-c3f7f3edea6fe,c3f7f3edea6fe,supported,stat:1,justified
+stat-dev-c409847dc4c46,c409847dc4c46,supported,stat:1 901243-4-1,justified
+stat-dev-c062a6ff15261,c062a6ff15261,supported,stat:1,justified
+stat-dev-cc27f89348cfd,cc27f89348cfd,supported,stat:1,justified
+stat-dev-c42a994f281a0,c42a994f281a0,supported,stat:1 4955938-4-2 4955938-8-1,justified
+stat-dev-c56ca1c9bae90,c56ca1c9bae90,supported,stat:1 42526373-2-3,justified
+stat-dev-c9e8a637b471f,c9e8a637b471f,supported,stat:1,justified
+stat-dev-c583ecadcbd0c,c583ecadcbd0c,supported,stat:1 1356059-5-0 1356059-3-0,justified
+stat-dev-ca40fd9ba5bdb,ca40fd9ba5bdb,supported,stat:1,justified
+stat-dev-c26457995ceaf,c26457995ceaf,supported,stat:1 2711366-4-0,justified
+stat-dev-c3e752e02b53b,c3e752e02b53b,contradicted,stat:1,justified
+stat-dev-cf815d5ac7b29,cf815d5ac7b29,supported,stat:1 55197999-6-0 55197999-8-1,justified
+stat-dev-c5e596032d900,c5e596032d900,supported,stat:1 2402468-9-0 2402468-17-2,justified
+stat-dev-c53d6c2b13cde,c53d6c2b13cde,contradicted,stat:1 2883940-5-1,justified
+stat-dev-cb6c94265d547,cb6c94265d547,contradicted,stat:1,justified
+stat-dev-c34361ba256a4,c34361ba256a4,contradicted,stat:1 4957540-9-1,justified
+stat-dev-c6f5680de790f,c6f5680de790f,contradicted,stat:1,justified
+stat-dev-c02f89a9cdabf,c02f89a9cdabf,supported,stat:1 402607-13-4 402607-13-3,justified
+stat-dev-c1fca5abae37b,c1fca5abae37b,contradicted,stat:1 445271-14-3,justified
+stat-dev-ce4e3ad88243b,ce4e3ad88243b,supported,38446707-6-1,not_justified
+stat-dev-c4389a88f67f7,c4389a88f67f7,supported,stat:1 40560676-3-0,justified
+stat-dev-c298df84c3df3,c298df84c3df3,contradicted,stat:1 19477776-5-1 19477776-9-0,justified
+stat-dev-cb8640fac2581,cb8640fac2581,contradicted,stat:1 14932242-20-3,justified
+stat-dev-c53ce37e23823,c53ce37e23823,contradicted,stat:1 8898308-3-1,justified
+stat-dev-c3ede7edf55b5,c3ede7edf55b5,contradicted,stat:1,justified
+stat-dev-ce0c79f0f387e,ce0c79f0f387e,supported,stat:1 58902104-5-0,justified
+stat-dev-c89adce7d88db,c89adce7d88db,supported,stat:1,justified
+stat-dev-c43e06c31da8c,c43e06c31da8c,contradicted,stat:1,justified
+stat-dev-c35a748f42240,c35a748f42240,supported,stat:1 1289350-8-0,justified
+stat-dev-c21a9957ef094,c21a9957ef094,contradicted,stat:1 316886-7-0,justified
+stat-dev-c6e72d8e15553,c6e72d8e15553,contradicted,stat:1 1298842-3-1 1298842-4-0,justified
+stat-dev-c8c0e06b1c104,c8c0e06b1c104,contradicted,stat:1,justified
+stat-dev-c25cef5974c3e,c25cef5974c3e,supported,stat:1 15020056-8-0 15020056-7-0,justified
+stat-dev-c07994e12aa15,c07994e12aa15,supported,stat:1 870689-7-0,justified
+stat-dev-cac21bec96d3f,cac21bec96d3f,supported,stat:1 6601915-5-1,justified
+stat-dev-ca2e56479272a,ca2e56479272a,contradicted,stat:1 42526373-2-2,justified
+stat-dev-c7ef5896ce147,c7ef5896ce147,contradicted,stat:1 4070024-9-1,justified
+stat-dev-ce1c5ba110b8b,ce1c5ba110b8b,supported,stat:1,not_justified
+stat-dev-c4e4de80a5c7f,c4e4de80a5c7f,contradicted,stat:1,justified
+stat-dev-ca7c381d6c5f8,ca7c381d6c5f8,supported,stat:1,justified
+stat-dev-c9e22db090eae,c9e22db090eae,contradicted,stat:1,justified
+stat-dev-ccc380e419012,ccc380e419012,supported,stat:1,justified
+stat-dev-c4fc036a1286c,c4fc036a1286c,contradicted,stat:1 48652287-8-0,justified
+stat-dev-c099f6b418176,c099f6b418176,supported,stat:1 2446514-5-2,justified
+stat-dev-c4aeca2e05eca,c4aeca2e05eca,contradicted,stat:1 55516096-12-0,justified
+stat-dev-ca4e53aac96d1,ca4e53aac96d1,contradicted,stat:1 59319206-4-1,justified
+stat-dev-cdfed07d7e940,cdfed07d7e940,contradicted,stat:1 17108782-3-0,justified
+stat-dev-c1f9b2c3257a8,c1f9b2c3257a8,contradicted,stat:1 31612188-7-0,justified
+stat-dev-cc39b01865953,cc39b01865953,contradicted,stat:1 2051748-12-0,justified
+stat-dev-ca298f7c793ac,ca298f7c793ac,supported,stat:1 51189453-8-0,justified
+stat-dev-c560431167ae4,c560431167ae4,contradicted,stat:1 316886-7-0,justified
+stat-dev-c72f0e7b7eb35,c72f0e7b7eb35,supported,stat:1 1142255-8-2,justified
+stat-dev-ce8951fef58cc,ce8951fef58cc,supported,stat:1 16025162-16-0,justified
+stat-dev-c6be4cfd33013,c6be4cfd33013,supported,stat:1 35200223-9-0 35200223-4-1,justified
+stat-dev-c1997c21037d4,c1997c21037d4,supported,stat:1 3495718-3-0 3495718-4-1,justified
+stat-dev-c29219c272d00,c29219c272d00,contradicted,stat:1,justified

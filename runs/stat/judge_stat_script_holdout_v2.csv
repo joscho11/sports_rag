@@ -1,0 +1,34 @@
+item_id,claim_id,verdict,cited_ids,judgment
+stat-script_holdout_v2-c001385eeff39,c001385eeff39,supported,stat:1 65525776-10-1,justified
+stat-script_holdout_v2-c02eaa7dcea15,c02eaa7dcea15,supported,stat:1,justified
+stat-script_holdout_v2-c10649e8bb3f0,c10649e8bb3f0,contradicted,stat:1,justified
+stat-script_holdout_v2-c396bd190a8ba,c396bd190a8ba,supported,stat:1,justified
+stat-script_holdout_v2-c437bc948e336,c437bc948e336,supported,stat:1 76227320-3-1,justified
+stat-script_holdout_v2-c56abc232db11,c56abc232db11,supported,stat:1 stat:2,justified
+stat-script_holdout_v2-c5a277de190ae,c5a277de190ae,supported,stat:1,justified
+stat-script_holdout_v2-c68bbf893e315,c68bbf893e315,supported,stat:1 38384954-19-2,justified
+stat-script_holdout_v2-cc377b7fd5b60,cc377b7fd5b60,contradicted,stat:1,justified
+stat-script_holdout_v2-ce70b9202b5f8,ce70b9202b5f8,contradicted,stat:1,not_justified
+stat-script_holdout_v2-cebada86f261c,cebada86f261c,supported,stat:1,justified
+stat-script_holdout_v2-c1d9408b2a678,c1d9408b2a678,not_found,,not_judged_uncited
+stat-script_holdout_v2-c20953d767a34,c20953d767a34,not_found,,not_judged_uncited
+stat-script_holdout_v2-c29fefcf9ec56,c29fefcf9ec56,not_found,,not_judged_uncited
+stat-script_holdout_v2-c2ba57561c1c6,c2ba57561c1c6,not_found,,not_judged_uncited
+stat-script_holdout_v2-c31037dcfab8e,c31037dcfab8e,not_found,,not_judged_uncited
+stat-script_holdout_v2-c419125a12ae9,c419125a12ae9,not_found,,not_judged_uncited
+stat-script_holdout_v2-c44a5f58317e5,c44a5f58317e5,not_found,,not_judged_uncited
+stat-script_holdout_v2-c6833b92d60ad,c6833b92d60ad,not_found,,not_judged_uncited
+stat-script_holdout_v2-c6b1188d415c3,c6b1188d415c3,not_found,,not_judged_uncited
+stat-script_holdout_v2-c6dec559f0dd9,c6dec559f0dd9,not_found,,not_judged_uncited
+stat-script_holdout_v2-c6e830df24c49,c6e830df24c49,not_found,,not_judged_uncited
+stat-script_holdout_v2-c7eaab9411d91,c7eaab9411d91,not_found,,not_judged_uncited
+stat-script_holdout_v2-c92d0e1c8ca86,c92d0e1c8ca86,not_found,,not_judged_uncited
+stat-script_holdout_v2-c932507b7f74b,c932507b7f74b,not_found,,not_judged_uncited
+stat-script_holdout_v2-caaf2c7d50f05,caaf2c7d50f05,not_found,,not_judged_uncited
+stat-script_holdout_v2-cb2a700ba338e,cb2a700ba338e,not_found,,not_judged_uncited
+stat-script_holdout_v2-cbcd4aaf9a788,cbcd4aaf9a788,not_found,,not_judged_uncited
+stat-script_holdout_v2-cbdc0234510e1,cbdc0234510e1,not_found,,not_judged_uncited
+stat-script_holdout_v2-cbfa464124998,cbfa464124998,not_found,,not_judged_uncited
+stat-script_holdout_v2-cd0e85a033f98,cd0e85a033f98,not_found,,not_judged_uncited
+stat-script_holdout_v2-cded3d27038b1,cded3d27038b1,not_found,,not_judged_uncited
+stat-script_holdout_v2-cf1120bdbc890,cf1120bdbc890,not_found,,not_judged_uncited

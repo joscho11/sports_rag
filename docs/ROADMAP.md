@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of 2026-12-18. Decision records for each stage are in `DECISIONS.md`, and build briefs are in `docs/briefs/`.
+Status as of 2026-12-19. Decision records for each stage are in `DECISIONS.md`, and build briefs are in `docs/briefs/`.
 
 ## Phase 1: fact-checker for script claims
 
@@ -14,8 +14,8 @@ Status as of 2026-12-18. Decision records for each stage are in `DECISIONS.md`, 
 | 5b | Library gap: current players, name matching, name-variant evals | Done | D17 |
 | 6 | Eval harness, citation metrics, calibrated LLM judge, regression gate | Done (pulled forward from the original stage 8) | D18 |
 | 7 | Stat tool, source trust, poisoning test | Done, signed off 2026-12-18 (judge sample finishes in 7b) | D19 |
-| 7b | Stat coverage from the tables, double-checked script holdout v2 | Built 2026-12-19, awaiting sign-off | D20 |
-| 8 | Fine-tunes: embeddings, reranker, verdict classifier (prompted judge vs small model) | Planned | |
+| 7b | Stat coverage from the tables, double-checked script holdout v2 | Done, signed off 2026-12-19 (holdout v2.1 corrects 3 labels) | D20 |
+| 8 | Stat coverage round 2 (EPA rates, game lines, records, passer-receiver), fresh holdout v3, fine-tune lab | Next | |
 | 9 | MCP server inside the script workflow, plus Receipts pages | Planned | |
 | End of Phase 1 | Score the frozen test set once, write up results | Planned | |
 
@@ -24,6 +24,8 @@ Changes from the original plan:
 - The judge moved forward to stage 6. It is calibrated against a code-built answer key (evidence rule v2), not hand labels.
 - The regression gate, originally in stage 14, moved into stage 6.
 - Stage 5b was added after the Stage 5 review showed that real script claims name current players missing from the library.
+- Stage 7b was added after Stage 7: real script claims failed on stat words the tool lacked.
+- Stage 8 changed from fine-tunes to coverage round 2. On fresh script claims no setup beat always answering "supported", the misses were coverage, and retrieval already finds 93% of dev evidence in the top 5. Fine-tuning remains as a learning lab.
 
 ## Phase 2: football assistant (public)
 

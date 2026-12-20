@@ -9,9 +9,11 @@ from src.stats import router
 
 DB_PATH = llm.ROOT / "cache" / "stats" / "nfl.duckdb"
 ARM = "hybrid_page_stat"
-MAX_PASSAGES = 5
+MAX_PASSAGES = 5  # tool.MAX_ROWS matches it, so no lookup returns a row the prompt would cut
+# Tool code changes answers without changing any hashed file; without this a rerun overwrites the earlier run.
+TOOL_VERSION = "stage8"
 LOG_ROW_KEYS = ("entity_id", "season", "week", "through_week", "column", "game_id", "value", "rank", "n_ranked",
-                "measure", "as_of")
+                "measure", "as_of", "stat", "from_week", "opponent", "meetings", "passer_id", "seasons")
 
 
 def enabled(cfg):
@@ -41,7 +43,7 @@ def hash_parts(cfg, store=None):
     """The extra run fingerprint inputs of the stat arm. Empty when the tool is off, so old hashes hold."""
     if not enabled(cfg):
         return {}
-    return {"rag_v2": closed_book.file_hash(pipeline.STAT_PROMPT),
+    return {"tool": TOOL_VERSION, "rag_v2": closed_book.file_hash(pipeline.STAT_PROMPT),
             "router_prompt": closed_book.file_hash(router_prompt(cfg)), "stats_as_of": as_of(store or open_store())}
 
 
@@ -76,6 +78,7 @@ def log_entry(claim_id, found):
 
 
 def write_log(directory, split, provider, claims, replies):
+    directory = directory / TOOL_VERSION
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{split}-{provider}.jsonl"
     path.write_text("".join(json.dumps(log_entry(c["claim_id"], r["stat"]), sort_keys=True) + "\n"

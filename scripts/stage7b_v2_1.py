@@ -36,7 +36,8 @@ def rescore(gold):
     with open(ROOT / "runs/leaderboard.csv", encoding="utf-8") as handle:
         cells = {}
         for r in csv.DictReader(handle):
-            if r["split"] == "script_holdout_v2":
+            # 7b runs only: later runs of the same split carry later UTC timestamps.
+            if r["split"] == "script_holdout_v2" and r["timestamp"] < "2026-12-20":
                 cells[(r["arm"], r["provider"])] = r["config_hash"]
     for (arm, provider), config in sorted(cells.items()):
         claims = [json.loads(line) for line in

@@ -8,17 +8,26 @@ player:
   passing_tds: [passing touchdowns, touchdown passes, passing td, pass tds, td passes]
   passing_interceptions: [interceptions thrown, passes intercepted, thrown interceptions]
   sacks_suffered: [times sacked, sacks taken, sacks suffered]
-  passing_epa: [pass epa, total passing epa]
-  passing_epa_per_attempt: [epa per attempt, epa per pass attempt, epa per pass, passing epa per attempt, epa/att]
+  passing_epa: [pass epa, total passing epa, total epa on dropbacks]
+  epa_per_dropback: [epa per drop back, epa a dropback, epa/dropback, epa per db, passing epa per dropback,
+                     epa per attempt, epa per att, epa per pass attempt, epa per passing attempt, epa per pass,
+                     passing epa per attempt, epa/att, expected points added per dropback]
+  epa_per_carry: [epa a carry, epa/carry, epa per rush, epa a rush, epa/rush, epa per rushing attempt,
+                  epa per rush attempt, epa per run, rushing epa per carry, rushing epa per rush,
+                  rushing epa per attempt, expected points added per carry, expected points added per rush]
+  epa_per_target: [epa a target, epa/target, receiving epa per target, expected points added per target]
+  epa_per_reception: [epa a reception, epa per catch, epa a catch, receiving epa per reception,
+                      receiving epa per catch, expected points added per reception]
   carries: [rushing attempts, rush attempts, rushes]
   rushing_yards: [rush yards, rushing yds, rush yds, yards rushing]
-  rushing_tds: [rushing touchdowns, rushing td, rush tds, touchdown runs]
+  rushing_tds: [rushing touchdowns, rushing td, rush tds, touchdown runs, touchdown run]
   rushing_epa: [rush epa]
   yards_per_carry: [ypc, yards per rush, yards per rushing attempt, yards a carry]
   receptions: [catches, rec, passes caught, caught passes]
   targets: [times targeted]
   receiving_yards: [rec yds, rec yards, receiving yds, yards receiving, reception yards]
-  receiving_tds: [receiving touchdowns, receiving td, rec tds, touchdown catches, touchdown receptions]
+  receiving_tds: [receiving touchdowns, receiving td, rec tds, touchdown catches, touchdown receptions,
+                  touchdown catch, touchdown reception]
   receiving_epa: [rec epa]
   yards_per_reception: [ypr, yards per catch, yards a catch]
   receiving_yards_after_catch: [receiving yac, receiving yards after the catch, yac yards receiving]
@@ -37,7 +46,10 @@ player:
   fg_att: [field goal attempts]
   receiving_air_yards: [air yards received, receiving air yards]
   passing_air_yards: [air yards thrown, passing air yards]
-  target_share: [share of team targets, tgt share]
+  target_share: [share of team targets, tgt share, share of targets, share of the targets,
+                 share of the team targets, share of his teams targets, share of their teams targets,
+                 share of the teams targets, percentage of team targets, percentage of his teams targets,
+                 team target share]
   adot: [average depth of target, average target depth, air yards per target]
   catch_rate: [catch percentage, reception percentage]
   yards_per_target: [ypt, yards a target]
@@ -46,7 +58,10 @@ player:
   rushes_10_plus: [rushes of 10 or more yards, rushes of 10 plus yards, 10 plus yard rushes, runs of 10 or more yards]
   rushes_20_plus: [rushes of 20 or more yards, rushes of 20 plus yards, 20 plus yard rushes, runs of 20 or more yards]
   red_zone_carries: [rz carries, rushes in the red zone, carries in the red zone]
-  rushing_success_rate: [rush success rate]
+  rushing_success_rate: [rush success rate, success rate per carry, success rate per rush, success rate on carries,
+                         success rate on rushes, carry success rate, success rate as a rusher]
+  receiving_success_rate: [success rate per target, success rate on targets, target success rate,
+                           success rate as a receiver]
   completion_pct: [completion percentage, completion rate, comp pct, cmp pct]
   yards_per_attempt: [ypa, yards per pass attempt, yards per passing attempt]
   passer_rating: [qb rating, quarterback rating, passer rating]
@@ -55,7 +70,8 @@ player:
   cpoe: [completion percentage over expected, completion pct over expected]
   scrimmage_yards: [yards from scrimmage, scrimmage yds, total scrimmage yards]
   touches: [total touches, offensive touches]
-  total_tds: [total touchdowns, total tds, rushing receiving and return touchdowns]
+  total_tds: [total touchdowns, total tds, rushing receiving and return touchdowns, touchdowns, touchdown, tds, td,
+              touchdowns scored, touchdowns on the season, touchdowns this season]
 team:
   games: [games played]
   points_for: [points scored, total points, points]
@@ -67,10 +83,15 @@ team:
   net_passing_yards: [passing yards, pass yards, net passing yards]
   gross_passing_yards: [gross passing yards]
   rushing_yards: [rush yards, rushing yds, rush yds]
-  off_epa_per_play: [epa per play, offensive epa per play, offense epa per play, team epa, offensive epa]
-  def_epa_per_play: [defensive epa per play, defense epa per play, epa per play allowed, defensive epa]
+  off_epa_per_play: [epa per play, offensive epa per play, offense epa per play, team epa, offensive epa,
+                     epa a play, expected points added per play]
+  def_epa_per_play: [defensive epa per play, defense epa per play, epa per play allowed, defensive epa,
+                     epa allowed per play, epa allowed, epa per play on defense, epa per play defense, defense epa,
+                     defensive epa a play, defensive epa allowed, opponent epa per play,
+                     defensive expected points added per play, expected points added per play allowed]
   off_success_rate: [success rate, offensive success rate]
-  def_success_rate: [defensive success rate, success rate allowed]
+  def_success_rate: [defensive success rate, success rate allowed, success rate on defense, defense success rate,
+                     defensive success rate allowed, opponent success rate]
   plays: [offensive plays, total plays, plays run]
   yards_per_play: [ypp, yards a play, yards per offensive play]
   third_down_rate: [third down conversion rate, third down percentage, third down conversion percentage, 3rd down rate,

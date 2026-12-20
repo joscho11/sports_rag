@@ -9,6 +9,7 @@ from src import llm
 from src.harness import citations, config, runner, statarm
 from src.rag import pipeline
 from src.stats import router
+from src.stats.tool import TOOLS
 
 CLAIM = {"claim_id": "c1", "text": "Zed Quimby had 900 receiving yards in 2023.", "gold_evidence": []}
 TEXT_CLAIM = {"claim_id": "c2", "text": "Zed Quimby grew up in Ohio.", "gold_evidence": []}
@@ -177,7 +178,7 @@ def test_log_holds_no_claim_text(tmp_path):
 def test_stat_parts_change_the_hash_only_when_on():
     assert statarm.hash_parts(BASE) == {}
     parts = statarm.hash_parts(STAT, Store([ROW]))
-    assert parts["stats_as_of"] == "2026-12-15 week 14" and set(parts) == {"rag_v2", "router_prompt", "stats_as_of"}
+    assert parts["stats_as_of"] == "2026-12-15 week 14" and set(parts) == {"tool", "rag_v2", "router_prompt", "stats_as_of"}
     later = {**parts, "stats_as_of": "2026-12-22 week 15"}
     assert config.run_hash(STAT, "dev", **parts) != config.run_hash(STAT, "dev", **later)
 
@@ -199,10 +200,8 @@ def test_gate_skips_without_the_stat_database(monkeypatch, tmp_path):
 
 def test_router_v2_adds_player_windows_and_leaves_v1_alone():
     v1 = (router.PROMPT.parent / "router_v1.txt").read_text(encoding="utf-8")
-    v2 = router.PROMPT.read_text(encoding="utf-8")
-    assert router.PROMPT.name == "router_v2.txt" and STAT["router_prompt"] == "configs/prompts/router_v2.txt"
+    v2 = (router.PROMPT.parent / "router_v2.txt").read_text(encoding="utf-8")
     assert '"weeks"' not in v1 and '"weeks": [first week, last week]' in v2
-    assert statarm.router_prompt(STAT) == router.PROMPT and statarm.router_prompt(BASE) == router.PROMPT
     changed = [i for i, (a, b) in enumerate(zip(v1.split("\n"), v2.split("\n"))) if a != b]
     assert len(v1.split("\n")) == len(v2.split("\n")) and changed == [1, 5, 16]
 
@@ -244,3 +243,118 @@ def test_script_holdout_v2_is_a_registered_split_without_its_file():
     assert "script_holdout_v2" in config.CLAIM_SPLITS and "script_holdout_v2" in statjudge.SETS
     assert "test" not in config.SPLITS
     assert config.run_hash(STAT, "script_holdout_v2") != config.run_hash(STAT, "script_holdout")
+
+
+def test_router_v3_names_the_new_lookups():
+    v3 = router.PROMPT.read_text(encoding="utf-8")
+    assert router.PROMPT.name == "router_v3.txt" and STAT["router_prompt"] == "configs/prompts/router_v3.txt"
+    assert statarm.router_prompt(STAT) == router.PROMPT and statarm.router_prompt(BASE) == router.PROMPT
+    for name in TOOLS:
+        assert f"{name}: {{" in v3
+
+
+@pytest.mark.parametrize("tool_name,args", [
+    ("player_game", {"player": "Zed Quimby", "season": 2023, "stat": "receiving yards", "week": 3}),
+    ("player_game", {"player": "Zed Quimby", "season": 2023, "opponent": "Chargers"}),
+    ("connection", {"passer": "Al Arm", "receiver": "Zed Quimby", "season": [2020, 2021, 2022, 2023]}),
+    ("connection", {"passer": "Al Arm", "receiver": "Zed Quimby"}),
+    ("team_record", {"team": "Raiders", "season": 2023, "through_week": 8}),
+])
+def test_validator_accepts_the_new_lookups(tool_name, args):
+    reply = {**GOOD, "tool": tool_name, "args": args}
+    assert router.validate(json.dumps(reply))["args"] == args
+
+
+@pytest.mark.parametrize("tool_name,args", [
+    ("player_game", {"player": "Zed Quimby", "season": 2023, "stat": "receiving yards"}),
+    ("connection", {"receiver": "Zed Quimby"}),
+    ("player_season", {**ARGS, "season": [2020, 2021, 2022, 2023]}),
+    ("team_record", {"team": "null", "season": 2023}),
+])
+def test_validator_refuses_incomplete_lookups(tool_name, args):
+    with pytest.raises(router.Invalid):
+        router.validate(json.dumps({**GOOD, "tool": tool_name, "args": args}))
+
+
+def test_blank_and_unwanted_window_args_do_not_lose_the_claim():
+    junk = {**GOOD, "args": {**ARGS, "through_week": "null", "weeks": "None"}}
+    assert router.route(CLAIM["text"], "ollama", complete=fake(json.dumps(junk)))["args"] == ARGS
+    wrong = {**GOOD, "args": {**ARGS, "through_week": "8.5"}}
+    found = router.route(CLAIM["text"], "ollama", complete=fake(json.dumps(wrong)))
+    assert (found["args"], found["calls"], found["error"]) == (ARGS, 1, None)
+
+
+@pytest.mark.parametrize("ref,extra,wanted", [
+    ({"table": "player_stats_week", "week": 3}, {"week": 3, "opponent": "LAC", "meetings": 1}, True),
+    ({"table": "player_stats_week", "week": 3}, {"week": 4}, False),
+    ({"table": "player_stats_reg"}, {"week": 3}, False),
+    ({"table": "player_stats_reg"}, {"opponent": "LAC", "meetings": 2}, False),
+    ({"table": "player_stats_week", "opponent": "LAC"}, {"opponent": "LAC", "meetings": 2}, True),
+    ({"table": "player_stats_week", "opponent": "LAC"}, {"opponent": "LAC", "week": 3, "meetings": 2}, False),
+    ({"table": "connection", "passer_id": "00-9"}, {"passer_id": "00-9"}, True),
+    ({"table": "connection", "passer_id": "00-9"}, {}, False),
+    ({"table": "player_stats_reg"}, {"passer_id": "00-9"}, False),
+    ({"table": "connection", "passer_id": "00-9", "seasons": [2022, 2023]},
+     {"passer_id": "00-9", "season": None, "seasons": [2022, 2023]}, True),
+])
+def test_stat_cites_match_the_span_of_games(ref, extra, wanted):
+    ref = {"type": "stat", "player_id": "00-1", "season": 2023, "column": "receiving_yards", **ref}
+    assert citations.matches_gold({**ROW, **extra}, ref) is wanted
+
+
+def test_stat_cites_match_a_team_record():
+    ref = {"type": "stat", "table": "team_record", "team": "LV", "season": 2023, "column": "wins"}
+    row = {**ROW, "entity_id": "LV", "column": "wins"}
+    assert citations.matches_gold(row, ref)
+    assert not citations.matches_gold({**row, "through_week": 8}, ref)
+
+
+def lookup_reply(tool_name, **args):
+    return json.dumps({**GOOD, "tool": tool_name, "args": {"player": "Zed Quimby", "season": 2023, **args}})
+
+
+@pytest.mark.parametrize("claim,args", [
+    ("Zed Quimby caught 3 touchdown passes in the 2023 season.", {"week": 3}),
+    ("Zed Quimby had 900 receiving yards in 2023.", {}),
+    ("Zed Quimby averaged 9 yards per game in 2023.", {"week": 9}),
+])
+def test_a_season_claim_sent_to_player_game_is_read_as_the_season(claim, args):
+    reply = lookup_reply("player_game", stat="receiving yards", **args)
+    found = router.route(claim, "ollama", complete=fake(reply))
+    assert (found["tool"], found["args"]) == ("player_season",
+                                              {"player": "Zed Quimby", "season": 2023, "stat": "receiving yards"})
+
+
+@pytest.mark.parametrize("claim,args,kept", [
+    ("Zed Quimby had 90 yards in Week 3 of 2023.", {"week": 3}, {"week": 3}),
+    ("Zed Quimby had 90 yards in the 2023 opener.", {"week": 1}, {"week": 1}),
+    ("Zed Quimby had 90 yards against the Bears.", {"week": 90, "opponent": "Bears"}, {"opponent": "Bears"}),
+    ("Zed Quimby torched the Bears for 90 yards.", {"opponent": "Chicago Bears"}, {"opponent": "Chicago Bears"}),
+])
+def test_player_game_keeps_only_the_week_the_claim_states(claim, args, kept):
+    reply = lookup_reply("player_game", stat="receiving yards", **args)
+    found = router.route(claim, "gemini", complete=fake(reply))
+    assert found["tool"] == "player_game"
+    assert {k: v for k, v in found["args"].items() if k in ("week", "opponent")} == kept
+
+
+def test_player_game_with_only_an_invented_week_is_retried():
+    reply = lookup_reply("player_game", stat="receiving yards", week=90)
+    found = router.route("Zed Quimby had 90 yards in a win.", "ollama", complete=fake(reply, reply))
+    assert (found["stat_checkable"], found["calls"]) == (False, 2)
+
+
+@pytest.mark.parametrize("claim,checkable", [
+    ("The Jets went 10-6 in 2004.", True), ("The Jets won 10 games in 2004.", True),
+    ("A 2004 trade sent him to the Jets.", False)])
+def test_team_record_needs_a_claim_about_a_record(claim, checkable):
+    reply = json.dumps({**GOOD, "tool": "team_record", "args": {"team": "Jets", "season": 2004}})
+    found = router.route(claim, "ollama", complete=fake(reply))
+    assert (found["stat_checkable"], found["error"]) == (checkable, None)
+
+
+def test_a_playoff_game_is_not_looked_up_in_the_regular_season():
+    reply = lookup_reply("player_game", stat="passing yards", opponent="Eagles")
+    claim = "Zed Quimby threw for 265 yards against the Eagles in the NFC Championship."
+    found = router.route(claim, "ollama", complete=fake(reply))
+    assert (found["stat_checkable"], found["tool"], found["error"]) == (False, None, None)

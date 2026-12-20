@@ -43,6 +43,9 @@ CONVENTION_GROUPS = (
     ("per", "a"),
 )
 
+# Offense records these too, so without "def" they must not name the defensive column.
+OFFENSE_ALSO = frozenset({"td", "tds", "touchdown", "touchdowns", "epa", "success"})
+
 # Only head nouns are inflected. Inflecting every word would produce non-phrases such as "epas".
 _SINGULAR_TO_PLURAL = {
     "yard": "yards",
@@ -92,7 +95,8 @@ def _swap_group(phrases, group):
 def _without_def(phrase):
     for prefix in ("defensive ", "def "):
         if phrase.startswith(prefix):
-            return phrase[len(prefix):]
+            rest = phrase[len(prefix):]
+            return None if rest.split()[0] in OFFENSE_ALSO else rest
     return None
 
 

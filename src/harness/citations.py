@@ -32,12 +32,36 @@ def is_stat_id(cite):
 
 
 def matches_gold(row, ref):
-    """True when a stat row is the table cell a gold reference of type "stat" points at."""
+    """True when a stat row is the value a gold reference of type "stat" points at, over the same span of games.
+
+    Tables: schedules (a game_id), player_stats_reg (a player season), player_stats_week (a player's week, or
+    opponent for the games against one team), connection (passer_id and player_id, season or seasons) and
+    team_record (a team season, with through_week when it is partial).
+    """
     if ref["type"] != "stat" or row.get("column") != ref["column"]:
         return False
-    if ref["table"] == "player_stats_reg":
-        return row.get("entity_id") == ref["player_id"] and row.get("season") == ref["season"]
-    return ref["table"] == "schedules" and row.get("game_id") == ref["game_id"]
+    table = ref["table"]
+    if table == "schedules":
+        return row.get("game_id") == ref["game_id"]
+    if row.get("passer_id") != ref.get("passer_id"):
+        return False
+    if table == "team_record":
+        wanted = (ref["team"], ref["season"], ref.get("through_week"))
+        return (row.get("entity_id"), row.get("season"), row.get("through_week")) == wanted
+    if row.get("entity_id") != ref["player_id"]:
+        return False
+    if ref.get("seasons"):
+        return row.get("seasons") == ref["seasons"]
+    if row.get("season") != ref["season"]:
+        return False
+    if table == "player_stats_week":
+        if ref.get("week"):
+            return row.get("week") == ref["week"]
+        # one row for the games against a team: a single meeting, or their sum
+        single_or_sum = row.get("week") is None or row.get("meetings") == 1
+        return row.get("opponent") is not None and row.get("opponent") == ref.get("opponent") and single_or_sum
+    whole = row.get("week") is None and row.get("opponent") is None
+    return table in ("player_stats_reg", "connection") and whole
 
 
 def score_stat(rows, cited, refs):

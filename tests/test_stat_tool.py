@@ -18,7 +18,9 @@ PLAY = {"season_type": "REG", "play_type": "x", "pass_attempt": 0, "rush_attempt
         "lateral_receiving_yards": None, "qb_spike": 0, "qb_kneel": 0, "yardline_100": None, "first_down_rush": 0,
         "third_down_converted": 0, "third_down_failed": 0, "interception": 0, "fumble_lost": 0,
         "fumbled_1_team": None, "cpoe": None, "touchdown": 0, "td_team": None, "rusher_player_id": None,
-        "passer_player_id": None, "play_id": None}
+        "passer_player_id": None, "play_id": None, "qb_dropback": 0, "qb_scramble": 0, "passer_id": None,
+        "qb_epa": None, "receiving_yards": None, "pass_touchdown": 0, "td_player_id": None, "lateral_reception": 0,
+        "lateral_rusher_player_id": None}
 _PLAY_IDS = iter(range(1, 10**6))
 
 
@@ -245,8 +247,8 @@ def test_build_counting_choices(store):
     assert of("gross passing yards") == 10
     assert of("passing yards") == 3
     assert of("rushing yards") == 4
-    assert of("epa per play") == pytest.approx((0.5 - 1.0 + 0.2 + 0.3) / 4)
-    assert of("success rate") == pytest.approx(3 / 4)
+    assert of("epa per play") == pytest.approx((0.5 - 1.0 + 0.2) / 3)  # no two-point try
+    assert of("success rate") == pytest.approx(2 / 3)
 
 
 def test_build_player_rows(store):
@@ -276,11 +278,11 @@ def test_player_career(store):
 
 
 def test_player_rank(store):
-    row = ask(store, "player_rank", player="Al Passer", season=2024, stat="EPA per attempt")["rows"][0]
-    assert (row["value"], row["rank"], row["n_ranked"]) == (pytest.approx(0.1), 2, 2)
-    row = ask(store, "player_rank", player="Al Passer", season=2024, stat="EPA per attempt",
+    row = ask(store, "player_rank", player="Al Passer", season=2024, stat="yards per attempt")["rows"][0]
+    assert (row["value"], row["rank"], row["n_ranked"]) == (pytest.approx(2500 / 300), 1, 3)
+    row = ask(store, "player_rank", player="Al Passer", season=2024, stat="yards per attempt",
               min_attempts=10)["rows"][0]
-    assert (row["rank"], row["n_ranked"]) == (3, 3)
+    assert (row["rank"], row["n_ranked"]) == (2, 4)
     backup = ask(store, "player_rank", player="Cy Backup", season=2024, stat="passing yards")["rows"][0]
     assert backup["rank"] is None and "does not qualify" in backup["qualifier"]
 
@@ -310,7 +312,7 @@ def test_game(store):
 def test_leaders(store):
     result = ask(store, "leaders", season=2024, stat="passing yards", n=2)
     assert [(r["entity"], r["value"]) for r in result["rows"]] == [("Bo Thrower", 4000), ("Al Passer", 2500)]
-    assert values(ask(store, "leaders", season=2024, stat="EPA per attempt", n=1)) == [pytest.approx(0.2)]
+    assert values(ask(store, "leaders", season=2024, stat="yards per attempt", n=1)) == [pytest.approx(2500 / 300)]
     assert ask(store, "leaders", season=2024, stat="ppg", n=1)["rows"][0]["entity_id"] == "LA"
 
 
@@ -512,7 +514,7 @@ def test_player_through_week_and_weeks(store):
 
 
 @pytest.mark.parametrize("stat,args", [
-    ("passing epa", {"through_week": 1}), ("yards after contact", {"weeks": [1, 1]}),
+    ("yards after contact", {"weeks": [1, 1]}),
     ("passing yards", {"through_week": 1, "weeks": [1, 2]}), ("passing yards", {"weeks": [3, 1]}),
     ("passing yards", {"weeks": [1]}), ("passing yards", {"through_week": 0})])
 def test_player_window_refusals(store, stat, args):
@@ -622,3 +624,325 @@ def test_shipped_aliases_merge_without_a_crash():
 ])
 def test_fold_keeps_plus_and_percent(words, folded):
     assert tool._fold(words) == folded
+
+
+def _plays_2022():
+    """Week 1 has one play of each kind the rate tables keep or drop. Week 2 has a catch with two laterals, of
+    which pbp keeps only the first, and a direct snap scramble with no passer_id."""
+    one, two = "2022_01_LAC_LV", "2022_02_LV_LAC"
+
+    def dropback(game, epa, **values):
+        row = {"pass_attempt": 1, "pass": 1, "qb_dropback": 1, "passer_player_id": "qb22", "passer_id": "qb22",
+               "epa": epa, "qb_epa": epa, "success": int(epa > 0)} | values
+        return _play(game, "LV", "LAC", **row)
+
+    def carry(game, rusher, epa, yards, **values):
+        row = {"rush_attempt": 1, "rush": 1, "rusher_player_id": rusher, "rushing_yards": yards, "epa": epa,
+               "qb_epa": epa, "success": int(epa > 0)} | values
+        return _play(game, "LV", "LAC", **row)
+
+    scramble = {"rush": 0, "pass": 1, "qb_dropback": 1, "qb_scramble": 1}
+    return [
+        dropback(one, 1.5, qb_epa=1.2, complete_pass=1, passing_yards=30, receiver_player_id="wr22",
+                 receiving_yards=20, lateral_reception=1, lateral_receiver_player_id="rb22",
+                 lateral_receiving_yards=10, pass_touchdown=1, td_player_id="rb22"),
+        dropback(one, -0.5, receiver_player_id="wr22"),
+        dropback(one, -1.0, sack=1, yards_gained=-7),
+        carry(one, "qb22", 0.4, 8, passer_id="qb22", **scramble),
+        carry(one, "rb22", 0.3, 6),
+        dropback(one, 1.0, complete_pass=1, receiver_player_id="wr22", receiving_yards=2, two_point_attempt=1),
+        carry(one, "rb22", 1.0, 2, two_point_attempt=1),
+        # real kneels and spikes carry no pass or rush flag; setting one shows the filter does not depend on that
+        carry(one, "qb22", -0.4, -1, qb_kneel=1),
+        dropback(one, -0.2, qb_spike=1),
+        dropback(two, 0.8, complete_pass=1, passing_yards=23, receiver_player_id="wr22", receiving_yards=10,
+                 lateral_reception=1, lateral_receiver_player_id="rb22", lateral_receiving_yards=5),
+        carry(two, "rb22", -0.6, 3, **scramble),
+    ]
+
+
+def _players_2022():
+    def rows(pid, position, season_stats, *weeks):
+        season = _player(pid, pid.upper(), position, 2022, "LV", **season_stats)
+        return season, [{**season, "season_type": "REG", "team": "LV", "week": n, **stats}
+                        for n, stats in enumerate(weeks, start=1)]
+
+    built = [
+        rows("qb22", "QB", {}, {}, {}),
+        # week 1 targets are wrong in the weekly file; the season row and pbp both say 2 + 1
+        rows("wr22", "WR", {"targets": 3, "receptions": 2, "receiving_yards": 30},
+             {"targets": 3, "receptions": 1, "receiving_yards": 20},
+             {"targets": 1, "receptions": 1, "receiving_yards": 10}),
+        rows("rb22", "RB", {"carries": 2, "rushing_yards": 9, "receiving_yards": 15},
+             {"carries": 1, "rushing_yards": 4, "receiving_yards": 10},
+             {"carries": 1, "rushing_yards": 3, "receiving_yards": 5}),
+        # pbp has no target for this player, so it cannot arbitrate and the weekly value stays
+        rows("te22", "TE", {"targets": 1, "receiving_yards": 8}, {"targets": 0, "receiving_yards": 0},
+             {"targets": 2, "receiving_yards": 8}),
+    ]
+    return [season for season, _ in built], [week for _, weeks in built for week in weeks]
+
+
+@pytest.fixture(scope="module")
+def rate_path():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    root = Path(tempfile.mkdtemp(dir=SCRATCH))
+    raw = root / "raw"
+    _write_raw(raw)
+    pd.DataFrame(_plays_2022()).to_parquet(raw / "pbp" / "pbp_2022.parquet")
+    games = [_game("2022_01_LAC_LV", 1, "LAC", "LV", 10, 20), _game("2022_02_LV_LAC", 2, "LV", "LAC", 14, 3)]
+    path = raw / "schedules.parquet"
+    pd.concat([pd.read_parquet(path), pd.DataFrame(games)]).to_parquet(path)
+    for name, rows in zip(("player_stats_reg", "player_stats_week"), _players_2022()):
+        path = raw / f"{name}.parquet"
+        pd.concat([pd.read_parquet(path), pd.DataFrame(rows)]).to_parquet(path)
+    build.build(raw, root / "nfl.duckdb")
+    yield root / "nfl.duckdb"
+    shutil.rmtree(root, ignore_errors=True)
+
+
+@pytest.fixture(scope="module")
+def rate_db(rate_path):
+    import duckdb
+
+    con = duckdb.connect(str(rate_path), read_only=True)
+    yield con
+    con.close()
+
+
+def test_player_week_rate(rate_db):
+    def rate(player, week):
+        row = rate_db.execute(f"SELECT {', '.join(build.RATE_COLUMNS)} FROM player_week_rate "
+                              "WHERE player_id = ? AND season = 2022 AND week = ?", [player, week]).fetchone()
+        return dict(zip(build.RATE_COLUMNS, row))
+
+    qb = rate("qb22", 1)
+    # completion, incompletion, sack and scramble; the two-point try and the spike are not dropbacks
+    assert (qb["dropbacks"], qb["dropback_epa"]) == (4, pytest.approx(1.2 - 0.5 - 1.0 + 0.4))
+    # the scramble is also a carry; the kneel is not
+    assert (qb["carries"], qb["carry_epa"], qb["carry_successes"]) == (1, pytest.approx(0.4), 1)
+    wr = rate("wr22", 1)
+    assert (wr["targets"], wr["target_epa"], wr["target_successes"]) == (2, pytest.approx(1.0), 1)
+    assert (wr["receptions"], wr["reception_epa"], wr["carries"]) == (1, pytest.approx(1.5), 0)
+    rb = rate("rb22", 1)
+    assert (rb["carries"], rb["carry_epa"], rb["targets"]) == (1, pytest.approx(0.3), 0)
+    # a direct snap scramble without a passer_id is the rusher's dropback
+    assert (rate("rb22", 2)["dropbacks"], rate("rb22", 2)["dropback_epa"]) == (1, pytest.approx(-0.6))
+
+
+def test_connection(rate_db):
+    rows = rate_db.execute("SELECT week, receiver_id, targets, receptions, receiving_yards, receiving_tds "
+                           "FROM connection WHERE passer_id = 'qb22' AND season = 2022 AND team = 'LV' "
+                           "ORDER BY week, receiver_id").fetchall()
+    assert rows == [
+        (1, "rb22", 0, 0, 10, 1),  # lateral yards and the touchdown, without a target
+        (1, "wr22", 2, 1, 20, 0),  # the two-point catch and the spike are out
+        (2, "rb22", 0, 0, 5, 0),
+        (2, "te22", 0, 0, 8, 0),  # a second lateral that only the weekly file records
+        (2, "wr22", 1, 1, 10, 0),
+    ]
+
+
+def test_team_rates_drop_two_point_tries_kneels_and_spikes(rate_db):
+    for column, team in (("team", "LV"), ("opponent", "LAC")):
+        plays, epa, successes = rate_db.execute(
+            f"SELECT plays, epa, successes FROM team_week WHERE {column} = ? AND season = 2022 AND week = 1",
+            [team]).fetchone()
+        assert (plays, epa, successes) == (5, pytest.approx(1.5 - 0.5 - 1.0 + 0.4 + 0.3), 3)
+
+
+def test_weekly_file_rows_repaired_only_where_pbp_settles_them(rate_db):
+    def of(player, column):
+        return [r[0] for r in rate_db.execute(
+            f"SELECT {column} FROM player_week WHERE player_id = ? AND season = 2022 ORDER BY week",
+            [player]).fetchall()]
+
+    assert of("wr22", "targets") == [2, 1]
+    assert of("rb22", "rushing_yards") == [6, 3]
+    assert of("te22", "targets") == [0, 2]
+
+
+@pytest.fixture(scope="module")
+def rate_store(rate_path):
+    opened = tool.open_store(rate_path, resolver=lambda *a: [])
+    yield opened
+    opened.close()
+
+
+def value_2022(store, player, stat, context="", **window):
+    return season_value(store, player, stat, season=2022, context=context, **window)
+
+
+@pytest.mark.parametrize("player,stat,wanted", [
+    ("RB22", "EPA per carry", (0.3 - 0.6) / 2), ("RB22", "EPA per rush", (0.3 - 0.6) / 2),
+    ("RB22", "rushing EPA", 0.3 - 0.6), ("RB22", "success rate per carry", 50.0),
+    ("WR22", "EPA per target", (1.5 - 0.5 + 0.8) / 3), ("WR22", "EPA per reception", (1.5 + 0.8) / 2),
+    ("WR22", "EPA per catch", (1.5 + 0.8) / 2), ("WR22", "receiving EPA", 1.5 - 0.5 + 0.8),
+    ("WR22", "success rate per target", 100 * 2 / 3),
+    ("QB22", "EPA per dropback", (1.2 - 0.5 - 1.0 + 0.4 + 0.8) / 5),
+    ("QB22", "EPA per attempt", (1.2 - 0.5 - 1.0 + 0.4 + 0.8) / 5),
+    ("QB22", "passing EPA", 1.2 - 0.5 - 1.0 + 0.4 + 0.8),
+])
+def test_rate_stats(rate_store, player, stat, wanted):
+    row = ask(rate_store, "player_season", player=player, season=2022, stat=stat)["rows"][0]
+    assert row["value"] == pytest.approx(wanted)
+    assert (row["measure"], row["source"], row["column"]) == ("source_specific", build.PBP, None)
+
+
+def test_rate_stats_over_windows_career_and_rank(rate_store):
+    assert value_2022(rate_store, "RB22", "EPA per carry", through_week=1) == pytest.approx(0.3)
+    assert value_2022(rate_store, "RB22", "EPA per carry", weeks=[2, 2]) == pytest.approx(-0.6)
+    assert value_2022(rate_store, "WR22", "rushing yards", weeks=[1, 2]) == 0
+    career = ask(rate_store, "player_career", player="WR22", stat="EPA per target")
+    assert values(career) == [pytest.approx(0.6)]
+    row = ask(rate_store, "player_rank", player="RB22", season=2022, stat="EPA per carry",
+              min_attempts=0)["rows"][0]
+    assert (row["rank"], row["n_ranked"]) == (2, 2)
+
+
+@pytest.mark.parametrize("player,context,wanted", [
+    ("RB22", "RB22 had a 50 percent success rate.", "rushing_success_rate"),
+    ("WR22", "WR22 had a 50 percent success rate.", "receiving_success_rate"),
+])
+def test_bare_success_rate_follows_the_claim_then_the_position(rate_store, player, context, wanted):
+    row = ask(rate_store, "player_season", context, player=player, season=2022, stat="success rate")["rows"][0]
+    assert row["stat"] == wanted
+    assert tool._success_side("His success rate as a receiver.", "RB") == "receiving"
+    assert tool._success_side("His success rate.", "QB") is None
+
+
+def test_rate_stats_start_in_2015(store):
+    for stat in ("EPA per carry", "rushing EPA", "success rate per carry"):
+        assert ask(store, "player_season", player="Old Timer", season=2000, stat=stat)["error"] == "out_of_coverage"
+
+
+def stats_of(result):
+    assert result["error"] is None, result
+    return [(row["stat"], row["value"]) for row in result["rows"]]
+
+
+def test_bare_touchdowns_are_not_defensive_ones(store):
+    def of(player, context="", season=2023, stat="touchdowns"):
+        return stats_of(ask(store, "player_season", context, player=player, season=season, stat=stat))
+
+    assert of("Rex Runstat", "Rex Runstat scored 2 touchdowns.") == [("total_tds", 2)]
+    assert of("Rex Runstat", "Rex Runstat scored 0 defensive touchdowns.") == [("def_tds", 0)]
+    assert of("Ned Newstat", "Ned Newstat threw 2 touchdowns.") == [("total_tds", 0), ("passing_tds", 2)]
+    assert of("Sam Same", "The Chargers linebacker scored a touchdown.", season=2024) == [
+        ("total_tds", 0), ("def_tds", 0)]
+    assert of("Rex Runstat", "", stat="TDs per game") == [("total_tds_per_game", 1.0)]
+    career = ask(store, "player_career", player="Will Catch", stat="touchdowns")
+    assert [r["stat"] for r in career["rows"]] == ["total_tds"]
+
+
+def test_player_game_by_week(rate_store):
+    result = ask(rate_store, "player_game", player="RB22", season=2022, week=1, stat="rushing yards")
+    assert stats_of(result) == [("rushing_yards", 6), ("carries", 1), ("rushing_tds", 0), ("receptions", 0),
+                                ("receiving_yards", 10)]
+    row = result["rows"][0]
+    assert (row["week"], row["opponent"], row["column"], row["game_id"]) == (1, "LAC", "rushing_yards",
+                                                                             "2022_01_LAC_LV")
+    assert "2022 week 1 against the Los Angeles Chargers" in tool.render_row(row)
+    epa = ask(rate_store, "player_game", player="RB22", season=2022, week=2, stat="EPA per carry")
+    assert epa["rows"][0]["value"] == pytest.approx(-0.6)
+    line = ask(rate_store, "player_game", player="WR22", season=2022, week=1)
+    assert [r["stat"] for r in line["rows"]] == ["receptions", "targets", "receiving_yards", "receiving_tds"]
+
+
+def test_player_game_sums_the_meetings_with_an_opponent(rate_store):
+    result = ask(rate_store, "player_game", player="WR22", season=2022, opponent="Chargers",
+                 stat="receiving yards")
+    assert [(r["week"], r["meetings"], r["value"]) for r in result["rows"]] == [
+        (None, 2, 30), (1, 1, 20), (2, 1, 10)]
+    assert "2 games against the Los Angeles Chargers" in tool.render_row(result["rows"][0])
+
+
+@pytest.mark.parametrize("args,error", [
+    ({}, "bad_request"), ({"week": 9}, "not_found"), ({"opponent": "Rams"}, "not_found"),
+    ({"week": 1, "stat": "yards after contact"}, "out_of_coverage"),
+])
+def test_player_game_refusals(rate_store, args, error):
+    assert ask(rate_store, "player_game", player="WR22", season=2022, **args)["error"] == error
+
+
+def test_connection_lookup(rate_store):
+    def of(**args):
+        return ask(rate_store, "connection", passer="QB22", receiver="WR22", **args)
+
+    result = of(season=2022)
+    assert stats_of(result) == [("targets", 3), ("receptions", 2), ("receiving_yards", 30), ("receiving_tds", 0)]
+    assert result["rows"][0]["label"] == "targets from QB22"
+    assert values(of(season=2022, through_week=1)) == [2, 1, 20, 0]
+    both = of(season=[2021, 2022])["rows"][0]
+    assert (both["season"], both["seasons"], both["value"]) == (None, [2021, 2022], 3)
+    assert "2021 and 2022 regular seasons combined" in tool.render_row(both)
+    assert values(of())[0] == 3
+    assert of(season=2014)["error"] == "out_of_coverage"
+    assert of(season=[2021, 2022], through_week=1)["error"] == "bad_request"
+    assert ask(rate_store, "connection", passer="WR22", receiver="QB22", season=2022)["error"] == "not_found"
+
+
+def test_team_record(store):
+    def of(team="LV", season=2024, **args):
+        return values(ask(store, "team_record", team=team, season=season, **args))
+
+    assert of() == [1, 1, 0] and of(through_week=1) == [1, 0, 0]
+    assert of("Raiders", 2016) == [1, 0, 0]  # played as Oakland
+    row = ask(store, "team_record", team="LV", season=2026)["rows"][0]
+    assert "record 1-0-0" in tool.render_row(row) and "in progress" in tool.render_row(row)
+    assert ask(store, "team_record", team="LV", season=2019)["error"] == "not_found"
+    by_words = ask(store, "team_season", team="LV", season=2024, stat="wins")
+    assert stats_of(by_words) == [("wins", 1), ("losses", 1), ("ties", 0)]
+
+
+@pytest.mark.parametrize("words,context,wanted", [
+    ("EPA per play", "The Raiders allowed 0.1 EPA per play.", "def_epa_per_play"),
+    ("EPA per play", "The Raiders defense posted 0.1 EPA per play.", "def_epa_per_play"),
+    ("EPA per play", "The Raiders offense posted 0.1 EPA per play.", "off_epa_per_play"),
+    ("EPA per play", "The Raiders posted 0.1 EPA per play against a great defense.", "off_epa_per_play"),
+    ("success rate", "Teams had a success rate against the Raiders defense.", "off_success_rate"),
+    ("defensive EPA per play", "The Raiders ranked first.", "def_epa_per_play"),
+    ("EPA allowed per play", "The Raiders ranked first.", "def_epa_per_play"),
+    ("success rate", "The Raiders gave up a 40 percent success rate.", "def_success_rate"),
+])
+def test_defensive_rate_wording(store, words, context, wanted):
+    row = ask(store, "team_season", context, team="LV", season=2023, stat=words)["rows"][0]
+    assert row["stat"] == wanted
+
+
+@pytest.mark.parametrize("words", ["target share", "share of targets", "share of the team targets",
+                                   "percentage of team targets", "share of his team's targets"])
+def test_target_share_phrasings(store, words):
+    assert season_value(store, "Wes Recstat", words) == pytest.approx(45.0)
+
+
+@pytest.mark.parametrize("words,stat", [
+    ("EPA/carry", "epa_per_carry"), ("EPA per rushing attempt", "epa_per_carry"),
+    ("EPA/target", "epa_per_target"), ("EPA a catch", "epa_per_reception"),
+    ("EPA/dropback", "epa_per_dropback"), ("EPA per drop-back", "epa_per_dropback"),
+    ("success rate on targets", "receiving_success_rate"), ("TDs", "total_tds"),
+    ("touchdowns a game", "total_tds_per_game"), ("defensive touchdowns", "def_tds"),
+])
+def test_shipped_stat_phrasings(words, stat):
+    assert tool.load_aliases()[0]["player"][tool._fold(words)] == stat
+
+
+@pytest.mark.parametrize("player,context,wanted", [
+    ("Rex Runstat", "Rex Runstat scored 1 rushing touchdown.", "rushing_tds"),
+    ("Wes Recstat", "Wes Recstat caught 0 touchdown passes.", "receiving_tds"),
+    ("Ned Newstat", "Ned Newstat had 2 touchdown passes.", "passing_tds"),
+    ("Rex Runstat", "Rex Runstat scored 2 touchdowns, 1 of them a rushing touchdown.", "total_tds"),
+])
+def test_a_qualified_claim_keeps_its_kind_of_touchdown(store, player, context, wanted):
+    row = ask(store, "player_season", context, player=player, season=2023, stat="touchdowns")["rows"][0]
+    assert row["stat"] == wanted
+
+
+def test_intercepted_passes_follow_the_side_of_the_ball(store):
+    def of(player, context, stat="passes"):
+        return stats_of(ask(store, "player_season", context, player=player, season=2024, stat=stat))[0][0]
+
+    assert of("Sam Same", "Linebacker Sam Same intercepted 0 passes.") == "def_interceptions"
+    assert of("Sam Same", "Linebacker Sam Same had 0 passes intercepted.", "passes intercepted") \
+        == "def_interceptions"
+    assert of("Al Passer", "Al Passer had 0 passes intercepted.") == "passing_interceptions"

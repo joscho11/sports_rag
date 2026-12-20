@@ -9,9 +9,9 @@ import re
 from pathlib import Path
 
 from src import llm
-from src.stats.tool import TOOLS
+from src.stats.tool import MAX_CONNECTION_SEASONS, MAX_SEASONS, TOOLS
 
-PROMPT = llm.ROOT / "configs" / "prompts" / "router_v2.txt"
+PROMPT = llm.ROOT / "configs" / "prompts" / "router_v3.txt"
 NUMERIC = re.compile(
     r"\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
     r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|"
@@ -21,7 +21,21 @@ COMPARISONS = ("equals", "more_than", "less_than", "rank", "leader")
 
 PARTIAL_SEASON = re.compile(r"\bweeks?\b|\bthrough\b|\bstart\b|\bso far\b|\bto date\b|"
                             r"\b(?:first|opening) (?:\w+ )?games?\b", re.I)
-TEXT_ARGS = ("player", "team", "stat")
+# llama3.2:3b sends season claims to player_game and team_record, and puts a stat's number in "week"
+ONE_GAME = re.compile(
+    r"\bweeks?\s+\w+|\b(?:against|versus|vs|facing|faced|opener|opening|debut|finale|night|thanksgiving|win|won|"
+    r"loss|lost|victory|defeat\w*|beat\w*)\b|(?<!per )\bgame\b", re.I)
+RECORD_CLAIM = re.compile(r"\b(?:win\w*|won|los\w+|record|tie[ds]?|undefeated|winless)\b|\b\d{1,2}\s*[-\u2013]\s*\d{1,2}\b",
+                          re.I)
+PLAYOFF_GAME = re.compile(
+    r"\b(?:[AN]FC Championship|Super Bowl|wild[- ]card|divisional (?:round|playoff)|(?:playoff|postseason) game)\b",
+    re.I)
+OPENER = re.compile(r"\bopener\b|\bopening (?:game|day|night|week)\b|\bweek one\b", re.I)
+TEXT_ARGS = ("player", "team", "stat", "opponent", "passer", "receiver")
+WINDOW_ARGS = ("through_week", "weeks")
+SEASON_LISTS = {"player_season": MAX_SEASONS, "connection": MAX_CONNECTION_SEASONS}
+# llama3.2:3b writes these for an optional arg it does not need
+BLANKS = ("", "null", "none")
 
 
 class Invalid(ValueError):
@@ -61,14 +75,42 @@ def _arg(tool, name, value):
             raise Invalid("args.weeks must be [first week, last week] with first not after last")
         return [first, last]
     if name == "season" and isinstance(value, list):
-        if tool != "player_season" or not 1 <= len(value) <= 3:
-            raise Invalid("args.season may be a list of 1 to 3 years for player_season only")
+        if tool not in SEASON_LISTS or not 1 <= len(value) <= SEASON_LISTS[tool]:
+            raise Invalid("args.season may be a list of years for player_season (up to 3) or connection only")
         return [_whole(name, v) for v in value]
     return _whole(name, value)
 
 
-def validate(reply_text):
-    """The reply as {"stat_checkable", "tool", "args", "value", "comparison"}. Raises Invalid."""
+def _claimed_week(week, claim):
+    if re.search(rf"\bweeks?\s+{re.escape(str(week))}\b", claim, re.I):
+        return True
+    return str(week) == "1" and bool(OPENER.search(claim))
+
+
+def _fit_to_claim(tool, args, claim):
+    """(tool, args) kept to the games the claim speaks of. tool is None when the claim cannot use the lookup."""
+    if tool == "team_record" and not RECORD_CLAIM.search(claim):
+        return None, None
+    # the tables hold the regular season, so its meeting with the same opponent is a different game
+    if tool in ("player_game", "game") and PLAYOFF_GAME.search(claim) and not re.search(r"\bweeks?\s+\d", claim, re.I):
+        return None, None
+    if tool != "player_game":
+        return tool, args
+    opponent = args.get("opponent")
+    named = isinstance(opponent, str) and opponent.split() and opponent.split()[-1].lower() in claim.lower()
+    if not ONE_GAME.search(claim) and not named:
+        return "player_season", {k: v for k, v in args.items() if k in ("player", "season", "stat")}
+    if "week" in args and not _claimed_week(args["week"], claim):
+        args = {k: v for k, v in args.items() if k != "week"}
+    return tool, args
+
+
+def validate(reply_text, windows=True, claim=None):
+    """The reply as {"stat_checkable", "tool", "args", "value", "comparison"}. Raises Invalid.
+
+    windows is False when the claim names no partial season, so any window arg is dropped unread.
+    With the claim text, a single game or record lookup the claim does not speak of is corrected or declined.
+    """
     text = re.sub(r"^\s*```(?:json)?|```\s*$", "", reply_text.strip())
     try:
         found = json.loads(text)
@@ -88,11 +130,20 @@ def validate(reply_text):
     if not isinstance(args, dict):
         raise Invalid("args must be an object")
     required, optional = TOOLS[tool]
-    args = {k: v for k, v in args.items() if v is not None}
+    args = {k: v for k, v in args.items()
+            if v is not None and not (isinstance(v, str) and v.strip().lower() in BLANKS)
+            and (windows or k not in WINDOW_ARGS)}
+    if claim is not None:
+        tool, args = _fit_to_claim(tool, args, claim)
+        if tool is None:
+            return out | {"stat_checkable": False}
+        required, optional = TOOLS[tool]
     missing = [k for k in required if k not in args]
     unknown = [k for k in args if k not in required + optional]
     if missing or unknown:
         raise Invalid(f"{tool} args: missing {missing}, unknown {unknown}")
+    if tool == "player_game" and "week" not in args and "opponent" not in args:
+        raise Invalid("player_game needs week or opponent")
     return out | {"tool": tool, "args": {k: _arg(tool, k, v) for k, v in args.items()}}
 
 
@@ -113,11 +164,8 @@ def route(claim_text, provider, model=None, complete=None, prompt_path=None):
         found["calls"] += 1
         found["tokens"] += (reply.get("input_tokens") or 0) + (reply.get("output_tokens") or 0)
         try:
-            decided = validate(reply["text"])
             # llama3.2:3b adds through_week to full season claims, which would fetch a partial total.
-            if decided["args"] and not PARTIAL_SEASON.search(claim_text):
-                for name in ("through_week", "weeks"):
-                    decided["args"].pop(name, None)
+            decided = validate(reply["text"], windows=bool(PARTIAL_SEASON.search(claim_text)), claim=claim_text)
             if decided["args"] and "through_week" in decided["args"] and "weeks" in decided["args"]:
                 raise Invalid("send through_week or weeks, not both")
             return found | decided | {"error": None}

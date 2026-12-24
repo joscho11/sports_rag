@@ -235,6 +235,14 @@ def _fold(text):
     return " ".join(re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-_/]", " ", text)).split())
 
 
+def _stat_phrase(words, scope):
+    """The folded stat words, without the claim's own count ("intercepted 2 passes") unless an alias needs it."""
+    phrase = _fold(words)
+    if phrase in _aliases()[scope]:
+        return phrase
+    return " ".join(w for w in phrase.split() if not w.isdigit()) or phrase
+
+
 def load_aliases(hand_path=None, generated_path=None):
     """({"player"|"team": {phrase: stat id}}, warnings).
 
@@ -563,7 +571,7 @@ class StatStore:
     def _player_stat(self, words, pid, seasons, context, strict=True):
         if not isinstance(words, str):
             raise _Failure("bad_request")
-        phrase = _fold(words)
+        phrase = _stat_phrase(words, "player")
         held = self._seasons[pid]
         known = [s for s in (seasons or held) if s in held] or list(held)
         _, position, group, _ = held[max(known)]
@@ -623,7 +631,7 @@ class StatStore:
     def _team_stat(self, words, context=""):
         if not isinstance(words, str):
             raise _Failure("bad_request")
-        phrase = _fold(words)
+        phrase = _stat_phrase(words, "team")
         stat = _aliases()["team"].get(phrase)
         if phrase in ("passes", "pass") and THREW.search(context):
             stat = "pass_attempts"

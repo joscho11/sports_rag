@@ -946,3 +946,12 @@ def test_intercepted_passes_follow_the_side_of_the_ball(store):
     assert of("Sam Same", "Linebacker Sam Same had 0 passes intercepted.", "passes intercepted") \
         == "def_interceptions"
     assert of("Al Passer", "Al Passer had 0 passes intercepted.") == "passing_interceptions"
+
+
+
+def test_a_count_inside_the_stat_words_is_ignored(store):
+    for words in ("intercepted 2 passes", "2 interceptions"):
+        rows = ask(store, "player_season", "Linebacker Sam Same intercepted 2 passes.", player="Sam Same", season=2024,
+                   stat=words)
+        assert stats_of(rows)[0][0] == "def_interceptions"
+    assert tool._stat_phrase("rushes of 20 or more yards", "player") == "rushes of 20 or more yards"

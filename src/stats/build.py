@@ -19,7 +19,12 @@ Counting choices (season tables are regular season only):
   ratio of sums. Carries (a rush is a carry) are rush attempts, scrambles included, with epa and success. Targets
   are pass attempts that name a receiver, with epa and success; receptions are the completed ones, with their epa.
   Lateral receivers and rushers get no carry, target or epa. Dropbacks are qb_dropback plays (attempts, sacks and
-  scrambles) with qb_epa, credited to passer_id, or to the rusher on a scramble that has none.
+  scrambles) with qb_epa, credited to passer_id, or to the rusher on a scramble that has none. Throws are the
+  dropbacks that end in a pass attempt, so sacks and scrambles are out.
+- defensive touchdowns: def_tds holds interception returns only, and fumble returns sit in fumble_recovery_tds. For
+  2015 to 2025 the two never overlap: def_tds equals the pbp interception touchdowns in all 605 defender seasons
+  with one, and the sum misses pbp only in 8 seasons whose recovery was on special teams. The column also holds an
+  offensive player's recoveries of his own team's fumbles, so it is kept for defenders only.
 - connection (2015 on): pass attempts that name a passer and a receiver, excluding two-point tries and spikes. A
   lateral receiver gets the lateral yards and any touchdown under the same passer, with no target or reception.
   Yards from a second or later lateral come from the weekly file (D119).
@@ -47,11 +52,12 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data" / "raw" / "nflverse"
 DB_PATH = ROOT / "cache" / "stats" / "nfl.duckdb"
 
-MOVED = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
+# JAC is the 2001 and 2002 weekly file's code for the team every other file calls JAX (D145)
+MOVED = {"OAK": "LV", "SD": "LAC", "STL": "LA", "JAC": "JAX"}
 NOT_TWO_POINT = "coalesce(two_point_attempt, 0) = 0"
 RATE_PLAY = f"{NOT_TWO_POINT} AND coalesce(qb_kneel, 0) = 0 AND coalesce(qb_spike, 0) = 0 AND epa IS NOT NULL"
 RATE_COLUMNS = ("carries", "carry_epa", "carry_successes", "targets", "target_epa", "target_successes", "receptions",
-                "reception_epa", "dropbacks", "dropback_epa")
+                "reception_epa", "dropbacks", "dropback_epa", "throws", "throw_epa")
 FIRST_STATS_SEASON = 1999
 FIRST_PBP_SEASON = 2015
 FIRST_CONTACT_SEASON = 2018
@@ -67,6 +73,9 @@ UNRECORDED = {
 
 # player_stats columns beyond PLAYER_COLUMNS that the weekly and season tables both keep
 EXTRA_COLUMNS = ("receiving_air_yards", "passing_air_yards", "special_teams_tds")
+DEFENSE_GROUPS = ("DL", "LB", "DB")
+FUMBLE_RETURN_TDS = (f"CASE WHEN {{0}}.position_group IN {DEFENSE_GROUPS} THEN coalesce({{0}}.fumble_recovery_tds, 0) "
+                     "ELSE 0 END AS fumble_return_tds")
 # The weekly file's EPA and rushing first down columns disagree with the season file and with pbp (D129), so
 # player_week leaves out the EPA columns and rebuilds rushing first downs from pbp.
 WEEKLY_EPA = ("passing_epa", "rushing_epa", "receiving_epa")
@@ -83,31 +92,44 @@ PBP = "nflverse play-by-play"
 SCHEDULES = "nflverse schedules"
 TEAM_STATS = {
     "games": (None, "games played", False, SCHEDULES),
-    "points_for": (None, "points scored", False, SCHEDULES),
-    "points_against": (None, "points allowed", True, SCHEDULES),
-    "points_per_game": (None, "points per game", False, SCHEDULES),
-    "points_allowed_per_game": (None, "points allowed per game", True, SCHEDULES),
-    "pass_attempts": ("attempts", "pass attempts", False, PBP),
-    "rush_attempts": ("carries", "rush attempts", False, PBP),
-    "net_passing_yards": (None, "net passing yards", False, PBP),
-    "gross_passing_yards": ("passing_yards", "gross passing yards", False, PBP),
-    "rushing_yards": ("rushing_yards", "rushing yards", False, PBP),
+    "points_for": (None, "points scored by the team", False, SCHEDULES),
+    "points_against": (None, "points allowed to opponents", True, SCHEDULES),
+    "points_per_game": (None, "points scored per game by the team", False, SCHEDULES),
+    "points_allowed_per_game": (None, "points allowed per game to opponents", True, SCHEDULES),
+    "pass_attempts": ("attempts", "pass attempts by the offense", False, PBP),
+    "rush_attempts": ("carries", "rush attempts by the offense", False, PBP),
+    "net_passing_yards": (None, "net passing yards by the offense", False, PBP),
+    "gross_passing_yards": ("passing_yards", "gross passing yards by the offense", False, PBP),
+    "rushing_yards": ("rushing_yards", "rushing yards by the offense", False, PBP),
     "off_epa_per_play": (None, "offensive EPA per play", False, PBP),
     "def_epa_per_play": (None, "defensive EPA per play allowed", True, PBP),
-    "off_success_rate": (None, "offensive success rate", False, PBP),
-    "def_success_rate": (None, "defensive success rate allowed", True, PBP),
+    "off_success_rate": (None, "offensive success rate (percent)", False, PBP),
+    "def_success_rate": (None, "defensive success rate allowed (percent)", True, PBP),
     "plays": (None, "offensive plays (rushes, pass attempts and sacks)", False, PBP),
-    "yards_per_play": (None, "yards per play (rushing plus net passing yards over offensive plays)", False, PBP),
-    "third_down_rate": (None, "third down conversion rate (percent)", False, PBP),
-    "red_zone_td_rate": (None, "red zone touchdown rate (percent of red zone drives)", False, PBP),
-    "turnovers": (None, "turnovers (interceptions thrown plus fumbles lost)", True, PBP),
-    "takeaways": (None, "takeaways (opponent interceptions thrown plus fumbles lost)", False, PBP),
+    "yards_per_play": (None, "yards per play by the offense (rushing plus net passing yards)", False, PBP),
+    "third_down_rate": (None, "third down conversion rate by the offense (percent)", False, PBP),
+    "red_zone_td_rate": (None, "red zone touchdown rate by the offense (percent of red zone drives)", False, PBP),
+    "turnovers": (None, "turnovers by the offense (interceptions thrown plus fumbles lost)", True, PBP),
+    "takeaways": (None, "takeaways by the defense (opponent interceptions thrown plus fumbles lost)", False, PBP),
     "sacks": (None, "sacks by the defense", False, PBP),
-    "sacks_allowed": (None, "sacks allowed", True, PBP),
+    "sacks_allowed": (None, "sacks allowed by the offense", True, PBP),
+    "pass_attempts_allowed": (None, "pass attempts against the defense", True, PBP),
+    "rush_attempts_allowed": (None, "rush attempts against the defense", True, PBP),
+    "net_passing_yards_allowed": (None, "net passing yards allowed by the defense", True, PBP),
+    "rushing_yards_allowed": (None, "rushing yards allowed by the defense", True, PBP),
+    "yards_allowed": (None, "total yards allowed by the defense (rushing plus net passing)", True, PBP),
+    "total_yards": (None, "total yards by the offense (rushing plus net passing)", False, PBP),
+    "yards_per_play_allowed": (None, "yards per play allowed by the defense (rushing plus net passing yards)", True,
+                               PBP),
+    "third_down_rate_allowed": (None, "third down conversion rate allowed by the defense (percent)", True, PBP),
+    "red_zone_td_rate_allowed": (None, "red zone touchdown rate allowed by the defense (percent of red zone drives)",
+                                 True, PBP),
 }
 # Counting team stats that also answer "per game" through <stat>_per_game.
 TEAM_COUNTING = ("points_for", "points_against", "pass_attempts", "rush_attempts", "net_passing_yards", "gross_passing_yards", "rushing_yards",
-                 "plays", "turnovers", "takeaways", "sacks", "sacks_allowed")
+                 "plays", "turnovers", "takeaways", "sacks", "sacks_allowed", "pass_attempts_allowed",
+                 "rush_attempts_allowed", "net_passing_yards_allowed", "rushing_yards_allowed", "yards_allowed",
+                 "total_yards")
 for _stat in TEAM_COUNTING:
     _column, _label, _lower, _source = TEAM_STATS[_stat]
     TEAM_STATS[f"{_stat}_per_game"] = (None, f"{_label.split(' (')[0]} per game", _lower, _source)
@@ -129,45 +151,56 @@ def passer_rating_sql(completions, attempts, yards, tds, interceptions):
     return f"(({' + '.join(clamp(p) for p in parts)}) / 6 * 100)"
 
 
-def team_season_sql(through_week=None):
-    """One row per team and season from the regular season games played through the given week."""
+def team_season_sql(through_week=None, keep=None):
+    """One row per team and season from the regular season games played through the given week.
+
+    keep is an extra SQL condition over season, week and team, for a team's own subset of games."""
     cut = "" if through_week is None else f"AND week <= {int(through_week)}"
     per_game = ", ".join(f"{c}::DOUBLE / games AS {c}_per_game" for c in TEAM_COUNTING)
+
+    def yards(side):
+        return f"(sum({side}.rushing_yards) + sum({side}.passing_yards) - sum({side}.sack_yards))"
+
+    def snaps(side):
+        return f"(sum({side}.pass_attempts) + sum({side}.rush_attempts) + sum({side}.sacks))"
+
     return f"""
     WITH played AS (
         SELECT * FROM game WHERE game_type = 'REG' AND home_score IS NOT NULL
             AND season >= {FIRST_PBP_SEASON} {cut}
     ), sides AS (
-        SELECT game_id, season, home_team AS team, home_score AS pf, away_score AS pa FROM played
-        UNION ALL
-        SELECT game_id, season, away_team, away_score, home_score FROM played
-    ), joined AS (
-        SELECT s.season, s.team, s.pf, s.pa, o.pass_attempts, o.rush_attempts, o.passing_yards,
-            o.sack_yards, o.rushing_yards, o.plays, o.epa, o.successes,
-            d.plays AS def_plays, d.epa AS def_epa, d.successes AS def_successes,
-            o.sacks AS sacks_taken, d.sacks AS sacks_made, o.turnovers, d.turnovers AS takeaways,
-            o.third_conv, o.third_att, o.rz_drives, o.rz_tds
+        SELECT * FROM (
+            SELECT game_id, season, week, home_team AS team, home_score AS pf, away_score AS pa FROM played
+            UNION ALL
+            SELECT game_id, season, week, away_team, away_score, home_score FROM played
+        ) {f"WHERE {keep}" if keep else ""}
+    ), totals AS (
+        SELECT s.season, s.team, count(*) AS games,
+            sum(s.pf)::BIGINT AS points_for, sum(s.pa)::BIGINT AS points_against,
+            sum(s.pf) / count(*) AS points_per_game, sum(s.pa) / count(*) AS points_allowed_per_game,
+            sum(o.pass_attempts)::BIGINT AS pass_attempts, sum(o.rush_attempts)::BIGINT AS rush_attempts,
+            (sum(o.passing_yards) - sum(o.sack_yards))::BIGINT AS net_passing_yards,
+            sum(o.passing_yards)::BIGINT AS gross_passing_yards, sum(o.rushing_yards)::BIGINT AS rushing_yards,
+            sum(o.epa) / sum(o.plays) AS off_epa_per_play, sum(d.epa) / sum(d.plays) AS def_epa_per_play,
+            sum(o.successes) / sum(o.plays) AS off_success_rate,
+            sum(d.successes) / sum(d.plays) AS def_success_rate,
+            {snaps("o")}::BIGINT AS plays, {yards("o")}::BIGINT AS total_yards,
+            {yards("o")}::DOUBLE / nullif({snaps("o")}, 0) AS yards_per_play,
+            100.0 * sum(o.third_conv) / nullif(sum(o.third_att), 0) AS third_down_rate,
+            100.0 * sum(o.rz_tds) / nullif(sum(o.rz_drives), 0) AS red_zone_td_rate,
+            sum(o.turnovers)::BIGINT AS turnovers, sum(d.turnovers)::BIGINT AS takeaways,
+            sum(d.sacks)::BIGINT AS sacks, sum(o.sacks)::BIGINT AS sacks_allowed,
+            sum(d.pass_attempts)::BIGINT AS pass_attempts_allowed,
+            sum(d.rush_attempts)::BIGINT AS rush_attempts_allowed,
+            (sum(d.passing_yards) - sum(d.sack_yards))::BIGINT AS net_passing_yards_allowed,
+            sum(d.rushing_yards)::BIGINT AS rushing_yards_allowed, {yards("d")}::BIGINT AS yards_allowed,
+            {yards("d")}::DOUBLE / nullif({snaps("d")}, 0) AS yards_per_play_allowed,
+            100.0 * sum(d.third_conv) / nullif(sum(d.third_att), 0) AS third_down_rate_allowed,
+            100.0 * sum(d.rz_tds) / nullif(sum(d.rz_drives), 0) AS red_zone_td_rate_allowed
         FROM sides s
         LEFT JOIN team_week o ON o.game_id = s.game_id AND o.team = s.team
         LEFT JOIN team_week d ON d.game_id = s.game_id AND d.opponent = s.team
-    ), totals AS (
-        SELECT season, team, count(*) AS games,
-            sum(pf)::BIGINT AS points_for, sum(pa)::BIGINT AS points_against,
-            sum(pf) / count(*) AS points_per_game, sum(pa) / count(*) AS points_allowed_per_game,
-            sum(pass_attempts)::BIGINT AS pass_attempts, sum(rush_attempts)::BIGINT AS rush_attempts,
-            (sum(passing_yards) - sum(sack_yards))::BIGINT AS net_passing_yards,
-            sum(passing_yards)::BIGINT AS gross_passing_yards, sum(rushing_yards)::BIGINT AS rushing_yards,
-            sum(epa) / sum(plays) AS off_epa_per_play, sum(def_epa) / sum(def_plays) AS def_epa_per_play,
-            sum(successes) / sum(plays) AS off_success_rate,
-            sum(def_successes) / sum(def_plays) AS def_success_rate,
-            (sum(pass_attempts) + sum(rush_attempts) + sum(sacks_taken))::BIGINT AS plays,
-            (sum(rushing_yards) + sum(passing_yards) - sum(sack_yards))::DOUBLE
-                / nullif(sum(pass_attempts) + sum(rush_attempts) + sum(sacks_taken), 0) AS yards_per_play,
-            100.0 * sum(third_conv) / nullif(sum(third_att), 0) AS third_down_rate,
-            100.0 * sum(rz_tds) / nullif(sum(rz_drives), 0) AS red_zone_td_rate,
-            sum(turnovers)::BIGINT AS turnovers, sum(takeaways)::BIGINT AS takeaways,
-            sum(sacks_made)::BIGINT AS sacks, sum(sacks_taken)::BIGINT AS sacks_allowed
-        FROM joined GROUP BY season, team
+        GROUP BY s.season, s.team
     )
     SELECT *, {per_game} FROM totals
     """
@@ -187,21 +220,16 @@ def team_rank_sql(table):
 
 
 def target_share_sql(window="", who=""):
-    """Percent of team targets: targets over the targets of each team he played for, from his first to his last
-    game with that team. A player who stayed the whole season gets the full team season, as nflverse does."""
+    """Percent of team targets in the games he played: his targets over his teams' targets in the weeks where he
+    has a player_week row. window and who are extra conditions on those rows."""
     return f"""
-    WITH spans AS (
-        SELECT player_id, season, team, min(week) AS first_week, max(week) AS last_week, sum(targets) AS mine
-        FROM player_week WHERE targets IS NOT NULL {window} {who} GROUP BY ALL
-    ), shared AS (
-        SELECT s.player_id, s.season, s.mine, sum(t.targets) AS team_targets FROM spans s
-        JOIN team_target_week t ON t.season = s.season AND t.team = s.team
-            AND t.week BETWEEN s.first_week AND s.last_week
-        GROUP BY ALL
+    WITH mine AS (
+        SELECT player_id, season, team, week, targets FROM player_week WHERE targets IS NOT NULL {window} {who}
     )
-    SELECT player_id, season, sum(mine) AS mine, sum(team_targets) AS team_targets,
-        100.0 * sum(mine) / nullif(sum(team_targets), 0) AS target_share
-    FROM shared GROUP BY ALL
+    SELECT m.player_id, m.season, sum(m.targets) AS mine, sum(t.targets) AS team_targets,
+        100.0 * sum(m.targets) / nullif(sum(t.targets), 0) AS target_share
+    FROM mine m JOIN team_target_week t ON t.season = m.season AND t.team = m.team AND t.week = m.week
+    GROUP BY ALL
     """
 
 
@@ -222,7 +250,8 @@ def _build_game(con, raw_dir):
     CREATE TABLE game AS
     SELECT game_id, season::INTEGER AS season, week::INTEGER AS week, game_type, gameday::VARCHAR AS gameday,
         {franchise_sql('home_team')} AS home_team, {franchise_sql('away_team')} AS away_team,
-        home_score::INTEGER AS home_score, away_score::INTEGER AS away_score
+        home_score::INTEGER AS home_score, away_score::INTEGER AS away_score,
+        coalesce(div_game, 0) = 1 AS div_game, location, weekday, gametime, stadium
     FROM read_parquet({_quote(raw_dir / 'schedules.parquet')})
     """)
 
@@ -341,7 +370,7 @@ def _build_pbp_weeks(con):
 
 WEEK_COLUMNS = tuple(c for c in PLAYER_COLUMNS if c != "games" and c not in WEEKLY_EPA) + EXTRA_COLUMNS
 # columns whose weekly sums must rebuild the season row
-RECONCILED = WEEK_COLUMNS + ("receiving_yards_after_catch", "red_zone_targets", "red_zone_carries", "rush_successes",
+RECONCILED = WEEK_COLUMNS + ("fumble_return_tds", "receiving_yards_after_catch", "red_zone_targets", "red_zone_carries", "rush_successes",
                              "rush_success_plays", "cpoe_n", "rushes_10_plus", "rushes_20_plus", "rushing_first_downs")
 
 
@@ -356,7 +385,7 @@ def _build_player_week(con, raw_dir):
     CREATE TABLE player_week AS
     SELECT w.player_id, w.player_display_name AS player_name, w.position, w.position_group,
         w.season::INTEGER AS season, w.week::INTEGER AS week, {franchise_sql('w.team')} AS team, 1 AS games,
-        {selected},
+        {selected}, {FUMBLE_RETURN_TDS.format('w')},
         {_gated('w.season', 'w.receptions > 0', 'p.yac')} AS receiving_yards_after_catch,
         {_gated('w.season', 'w.targets > 0', 'p.rz_targets')} AS red_zone_targets,
         {_gated('w.season', 'w.carries > 0', 'p.rz_carries')} AS red_zone_carries,
@@ -430,6 +459,8 @@ def _build_player_week_rate(con):
                                     "receptions": complete, "reception_epa": f"epa * {complete}"},
              "pass_attempt = 1"),
         role(dropper, {"dropbacks": "1", "dropback_epa": "qb_epa"}, "qb_dropback = 1"),
+        role("passer_player_id", {"throws": "1", "throw_epa": "qb_epa"},
+             "pass_attempt = 1 AND coalesce(sack, 0) = 0"),
     )
     sums = ", ".join(f"sum({c}){'' if c.endswith('_epa') else '::BIGINT'} AS {c}" for c in RATE_COLUMNS)
     con.execute(f"""
@@ -483,7 +514,7 @@ def _build_connection(con):
 
 def _build_player_season(con, raw_dir):
     selected = ", ".join(f"{_recorded(c, 's')} AS {c}" for c in PLAYER_COLUMNS + EXTRA_COLUMNS)
-    selected += ", s.rushing_first_downs"
+    selected += f", s.rushing_first_downs, {FUMBLE_RETURN_TDS.format('s')}"
     con.execute("""
     CREATE TEMP TABLE pbp_season AS
     SELECT player_id, season, sum(yac) AS yac, sum(rz_targets) AS rz_targets, sum(rz_carries) AS rz_carries,
@@ -554,6 +585,17 @@ def reconcile(con, tolerance=0.001):
     return out + [(season, "no_season_row", n) for season, n in orphans]
 
 
+def _build_person(con, raw_dir):
+    """Everyone nflverse knows, with the years that show whether 1999 on is a whole career."""
+    con.execute(f"""
+    CREATE TABLE person AS
+    SELECT gsis_id AS player_id, display_name AS player_name, position,
+        rookie_season::INTEGER AS rookie_season, last_season::INTEGER AS last_season,
+        {franchise_sql('latest_team')} AS latest_team
+    FROM read_parquet({_quote(raw_dir / 'players.parquet')}) WHERE gsis_id IS NOT NULL
+    """)
+
+
 def _build_meta(con, raw_dir):
     meta = json.loads((raw_dir / "meta.json").read_text(encoding="utf-8"))
     pulled = [v["pulled_at"] for v in meta.values() if isinstance(v, dict) and v.get("pulled_at")]
@@ -580,9 +622,10 @@ def build(raw_dir=RAW_DIR, db_path=DB_PATH):
         _build_player_season(con, raw_dir)
         con.execute(f"CREATE TABLE team_season AS {team_season_sql()}")
         con.execute(f"CREATE TABLE team_season_rank AS {team_rank_sql('SELECT * FROM team_season')}")
+        _build_person(con, raw_dir)
         _build_meta(con, raw_dir)
         tables = ("player_season", "player_week", "player_week_rate", "connection", "team_week", "team_season",
-                  "team_season_rank", "game")
+                  "team_season_rank", "game", "person")
         counts = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
         counts["week_sum_mismatches"] = len(reconcile(con))
     finally:

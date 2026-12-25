@@ -41,11 +41,17 @@ player:
   def_qb_hits: [qb hits, quarterback hits]
   def_pass_defended: [passes defended, pass breakups]
   def_fumbles_forced: [forced fumbles]
-  def_tds: [defensive touchdowns]
+  def_tds: [pick six, pick sixes, interceptions returned for touchdowns, interceptions for touchdowns]
+  defensive_tds: [defensive touchdowns, defensive touchdown, defensive tds, touchdowns on defense,
+                  fumbles returned for touchdowns, fumble return touchdowns]
+  fumble_return_tds: [fumble return touchdowns on defense]
+  special_teams_tds: [return touchdowns, return tds, kick return touchdowns, punt return touchdowns,
+                      kick and punt return touchdowns, special teams touchdowns, special teams tds]
   fg_made: [field goals made, field goals]
   fg_att: [field goal attempts]
   receiving_air_yards: [air yards received, receiving air yards]
   passing_air_yards: [air yards thrown, passing air yards]
+  target_share_season: [share of the teams season targets, share of his teams season targets]
   target_share: [share of team targets, tgt share, share of targets, share of the targets,
                  share of the team targets, share of his teams targets, share of their teams targets,
                  share of the teams targets, percentage of team targets, percentage of his teams targets,
@@ -70,23 +76,26 @@ player:
   cpoe: [completion percentage over expected, completion pct over expected]
   scrimmage_yards: [yards from scrimmage, scrimmage yds, total scrimmage yards]
   touches: [total touches, offensive touches]
+  combined_tds: [touchdowns accounted for, combined touchdowns, touchdowns responsible for]
+  epa_per_throw: [epa per throw]
   total_tds: [total touchdowns, total tds, rushing receiving and return touchdowns, touchdowns, touchdown, tds, td,
               touchdowns scored, touchdowns on the season, touchdowns this season]
 team:
   games: [games played]
   points_for: [points scored, total points, points]
-  points_against: [points allowed, total points allowed]
-  points_per_game: [ppg, scoring average, points scored per game]
-  points_allowed_per_game: [points per game allowed]
+  points_against: [points allowed, total points allowed, points given up, points surrendered]
+  points_per_game: [ppg, scoring average, points scored per game, scoring offense]
+  points_allowed_per_game: [points per game allowed, points allowed per game, scoring defense, opponent points per game]
   pass_attempts: [passing attempts, passes attempted]
   rush_attempts: [rushing attempts, carries, rushes]
-  net_passing_yards: [passing yards, pass yards, net passing yards]
+  net_passing_yards: [passing yards, pass yards, net passing yards, passing offense, pass offense]
   gross_passing_yards: [gross passing yards]
-  rushing_yards: [rush yards, rushing yds, rush yds]
+  rushing_yards: [rush yards, rushing yds, rush yds, rushing offense, rush offense]
   off_epa_per_play: [epa per play, offensive epa per play, offense epa per play, team epa, offensive epa,
                      epa a play, expected points added per play]
   def_epa_per_play: [defensive epa per play, defense epa per play, epa per play allowed, defensive epa,
-                     epa allowed per play, epa allowed, epa per play on defense, epa per play defense, defense epa,
+                     epa allowed per play, epa allowed, defensive epa per play allowed, epa per play against,
+                     epa per play on defense, epa per play defense, defense epa,
                      defensive epa a play, defensive epa allowed, opponent epa per play,
                      defensive expected points added per play, expected points added per play allowed]
   off_success_rate: [success rate, offensive success rate]
@@ -95,9 +104,24 @@ team:
   plays: [offensive plays, total plays, plays run]
   yards_per_play: [ypp, yards a play, yards per offensive play]
   third_down_rate: [third down conversion rate, third down percentage, third down conversion percentage, 3rd down rate,
-                    3rd down conversion rate, third down efficiency, 3rd down pct, 3rd down conversion pct]
+                    3rd down conversion rate, third down efficiency, third downs converted, 3rd down pct,
+                    3rd down conversion pct, 3rd downs converted, 3rd down percentage]
   red_zone_td_rate: [red zone touchdown rate, red zone touchdown percentage, red zone td percentage, rz td rate]
   turnovers: [giveaways, turnovers committed]
   takeaways: [turnovers forced, turnovers gained, defensive takeaways]
   sacks: [team sacks, sacks by the defense]
-  sacks_allowed: [sacks surrendered, sacks given up]
+  sacks_allowed: [sacks allowed, sacks surrendered, sacks given up]
+  pass_attempts_allowed: [pass attempts allowed, pass attempts faced]
+  rush_attempts_allowed: [rush attempts allowed, carries allowed, carries faced]
+  net_passing_yards_allowed: [passing yards allowed, pass yards allowed, net passing yards allowed,
+                              passing yards given up, opponent passing yards, passing defense, pass defense]
+  rushing_yards_allowed: [rushing yards allowed, rush yards allowed, rushing yards given up, opponent rushing yards,
+                          rushing defense, rush defense, run defense]
+  yards_allowed: [yards allowed, total yards allowed, yards given up, total defense]
+  total_yards: [total yards, total offense, yards of offense, yards of total offense, yards]
+  yards_per_play_allowed: [yards per play allowed, opponent yards per play, yards allowed per play]
+  third_down_rate_allowed: [third down conversion rate allowed, third down rate allowed, third down defense,
+                            opponent third down conversion rate, third down percentage allowed,
+                            3rd down conversion rate allowed, 3rd down defense]
+  red_zone_td_rate_allowed: [red zone touchdown rate allowed, red zone touchdown percentage allowed, red zone defense,
+                             opponent red zone touchdown rate]

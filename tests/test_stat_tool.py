@@ -21,6 +21,7 @@ PLAY = {"season_type": "REG", "play_type": "x", "pass_attempt": 0, "rush_attempt
         "passer_player_id": None, "play_id": None, "qb_dropback": 0, "qb_scramble": 0, "passer_id": None,
         "qb_epa": None, "receiving_yards": None, "pass_touchdown": 0, "td_player_id": None, "lateral_reception": 0,
         "lateral_rusher_player_id": None}
+SCHEDULE = {"div_game": 0, "location": "Home", "weekday": "Sunday", "gametime": "13:00", "stadium": "Test Field"}
 _PLAY_IDS = iter(range(1, 10**6))
 
 
@@ -39,17 +40,22 @@ def _run(game, off, deff, yards, epa):
     return _play(game, off, deff, rush_attempt=1, rushing_yards=yards, rush=1, epa=epa, success=int(epa > 0))
 
 
-def _game(game_id, week, away, home, away_score, home_score):
+def _game(game_id, week, away, home, away_score, home_score, **details):
     return {"game_id": game_id, "season": int(game_id[:4]), "week": week, "game_type": "REG",
             "gameday": "2000-01-01", "home_team": home, "away_team": away,
-            "home_score": home_score, "away_score": away_score}
+            "home_score": home_score, "away_score": away_score, **SCHEDULE, **details}
+
+
+def _person(pid, name, position, rookie, last, team, pfr_id=None):
+    return {"pfr_id": pfr_id, "gsis_id": pid, "display_name": name, "position": position, "rookie_season": rookie,
+            "last_season": last, "latest_team": team}
 
 
 def _player(pid, name, position, season, team, **stats):
     group = {"LB": "LB"}.get(position, position)
     row = {c: 0 for c in build.PLAYER_COLUMNS}
     row.update({c: 0 for c in (*build.EXTRA_COLUMNS, "rushing_first_downs", "rushing_10", "rushing_20",
-                               "target_share")})
+                               "target_share", "fumble_recovery_tds")})
     row.update(player_id=pid, player_display_name=name, position=position, position_group=group,
                season=season, recent_team=team, receiving_yards_after_catch=0, passing_epa=None,
                rushing_epa=None, receiving_epa=None)
@@ -190,7 +196,7 @@ def _write_raw(raw):
     players += seasons_2023
     pd.DataFrame(players).to_parquet(raw / "player_stats_reg.parquet")
     pd.DataFrame(_week_rows(players, weekly_2023)).to_parquet(raw / "player_stats_week.parquet")
-    pd.DataFrame([{"pfr_id": "RunnRa00", "gsis_id": "rb"}]).to_parquet(raw / "players.parquet")
+    pd.DataFrame([_person("rb", "Rae Runner", "RB", 2024, 2025, "LV", "RunnRa00")]).to_parquet(raw / "players.parquet")
     pd.DataFrame([
         {"season": 2024, "pfr_id": "RunnRa00", "tm": "2TM", "yac": 300.0},
         {"season": 2024, "pfr_id": "RunnRa00", "tm": "LVR", "yac": 100.0},
@@ -826,10 +832,10 @@ def test_bare_touchdowns_are_not_defensive_ones(store):
         return stats_of(ask(store, "player_season", context, player=player, season=season, stat=stat))
 
     assert of("Rex Runstat", "Rex Runstat scored 2 touchdowns.") == [("total_tds", 2)]
-    assert of("Rex Runstat", "Rex Runstat scored 0 defensive touchdowns.") == [("def_tds", 0)]
-    assert of("Ned Newstat", "Ned Newstat threw 2 touchdowns.") == [("total_tds", 0), ("passing_tds", 2)]
+    assert of("Rex Runstat", "Rex Runstat scored 0 defensive touchdowns.") == [("defensive_tds", 0)]
+    assert of("Ned Newstat", "Ned Newstat threw 2 touchdowns.") == [("passing_tds", 2)]
     assert of("Sam Same", "The Chargers linebacker scored a touchdown.", season=2024) == [
-        ("total_tds", 0), ("def_tds", 0)]
+        ("total_tds", 0), ("defensive_tds", 0), ("combined_tds", 0)]
     assert of("Rex Runstat", "", stat="TDs per game") == [("total_tds_per_game", 1.0)]
     career = ask(store, "player_career", player="Will Catch", stat="touchdowns")
     assert [r["stat"] for r in career["rows"]] == ["total_tds"]
@@ -900,7 +906,7 @@ def test_team_record(store):
     ("EPA per play", "The Raiders defense posted 0.1 EPA per play.", "def_epa_per_play"),
     ("EPA per play", "The Raiders offense posted 0.1 EPA per play.", "off_epa_per_play"),
     ("EPA per play", "The Raiders posted 0.1 EPA per play against a great defense.", "off_epa_per_play"),
-    ("success rate", "Teams had a success rate against the Raiders defense.", "off_success_rate"),
+    ("success rate", "Teams had a success rate against the Raiders defense.", "def_success_rate"),
     ("defensive EPA per play", "The Raiders ranked first.", "def_epa_per_play"),
     ("EPA allowed per play", "The Raiders ranked first.", "def_epa_per_play"),
     ("success rate", "The Raiders gave up a 40 percent success rate.", "def_success_rate"),
@@ -921,7 +927,7 @@ def test_target_share_phrasings(store, words):
     ("EPA/target", "epa_per_target"), ("EPA a catch", "epa_per_reception"),
     ("EPA/dropback", "epa_per_dropback"), ("EPA per drop-back", "epa_per_dropback"),
     ("success rate on targets", "receiving_success_rate"), ("TDs", "total_tds"),
-    ("touchdowns a game", "total_tds_per_game"), ("defensive touchdowns", "def_tds"),
+    ("touchdowns a game", "total_tds_per_game"), ("defensive touchdowns", "defensive_tds"),
 ])
 def test_shipped_stat_phrasings(words, stat):
     assert tool.load_aliases()[0]["player"][tool._fold(words)] == stat

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of 2026-12-19. Decision records for each stage are in `DECISIONS.md`, and build briefs are in `docs/briefs/`.
+Status as of 2026-12-24. Decision records for each stage are in `DECISIONS.md`, and build briefs are in `docs/briefs/`.
 
 ## Phase 1: fact-checker for script claims
 
@@ -16,6 +16,7 @@ Status as of 2026-12-19. Decision records for each stage are in `DECISIONS.md`, 
 | 7 | Stat tool, source trust, poisoning test | Done, signed off 2026-12-18 (judge sample finishes in 7b) | D19 |
 | 7b | Stat coverage from the tables, double-checked script holdout v2 | Done, signed off 2026-12-19 (holdout v2.1 corrects 3 labels) | D20 |
 | 8 | Stat coverage round 2 (EPA rates, game lines, records, passer-receiver), fresh holdout v3, fine-tune lab | Part 1 done 2026-12-24, awaiting sign-off (frozen tool 54399d0); holdout v3 and fine-tune lab deferred | D21 |
+| 8b | Right row or no row, then the new scripts (holdout v3) | Part 1 built 2026-12-24, frozen and awaiting the lead's fresh-claim test; Part 2 (new scripts) not started | D22 |
 | 9 | MCP server inside the script workflow, plus Receipts pages | Planned | |
 | End of Phase 1 | Score the frozen test set once, write up results | Planned | |
 
@@ -26,6 +27,9 @@ Changes from the original plan:
 - Stage 5b was added after the Stage 5 review showed that real script claims name current players missing from the library.
 - Stage 7b was added after Stage 7: real script claims failed on stat words the tool lacked.
 - Stage 8 changed from fine-tunes to coverage round 2. On fresh script claims no setup beat always answering "supported", the misses were coverage, and retrieval already finds 93% of dev evidence in the top 5. Fine-tuning remains as a learning lab.
+- Stage 8b was added because live tests showed the tool returned the wrong row when a claim carried a limit the request could not hold.
+
+Labs for the latest stages: `notebooks/07_stat_tool.ipynb`, `07b_stat_coverage.ipynb`, `08_coverage_round2.ipynb` and `08b_right_row.ipynb` (being built in this stage).
 
 ## Phase 2: football assistant (public)
 
